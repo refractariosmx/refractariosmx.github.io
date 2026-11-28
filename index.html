@@ -598,6 +598,12 @@ dialog::backdrop{background:rgba(10,11,12,.65)}
 .gsn{color:var(--muted);font-weight:600;font-size:.9rem;white-space:nowrap}
 .selchip{max-width:100%;box-sizing:border-box}.selchip select{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .locbar .selchip{width:100%}
+.jmeta{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.jdp{display:inline-flex;align-items:center;padding:2px 10px;border-radius:999px;background:var(--sc,#475569);color:#fff;font-weight:700;font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}
+.jot{display:inline-flex;align-items:center;padding:2px 10px;border-radius:8px;background:var(--surface-2);border:1px dashed var(--line);font-weight:600;font-size:.85rem}
+.jx .jdp{font-size:.7rem;padding:1px 7px;background:#475569}
+.jgtag{background:#26282C;color:#FFC400}
+ul.jnl{margin:6px 0 0;padding-left:18px}
 </style>
 </head>
 <body>
@@ -842,7 +848,12 @@ dialog::backdrop{background:rgba(10,11,12,.65)}
   <form class="dlg" id="jForm">
     <h2>Nueva reparación</h2>
     <div class="field"><label class="label" for="jName">Nombre de la reparación</label><input id="jName" required maxlength="80" placeholder="Ej. Cambio de ladrillo refractario"></div>
+    <div class="field"><label class="label" for="jOt">Orden de trabajo o descripción (opcional)</label><input id="jOt" maxlength="120" placeholder="Ej. OT 45821 · cambio de ladrillo en bóveda"></div>
+    <div class="field"><label class="label" for="jGroup">Reparación general (opcional, para agruparlas)</label><input id="jGroup" maxlength="80" list="jGroups" placeholder="Ej. Paro REX Molino Caliente 4"><datalist id="jGroups"></datalist>
+      <span class="hint">Las reparaciones con el mismo nombre general se ven juntas en una sola tarjeta. Cada una conserva su personal y su bitácora.</span></div>
     <div class="field"><label class="label" for="jPlant">Área</label><select id="jPlant" required></select></div>
+    <div class="field"><label class="label" for="jDept">Área de trabajo de esta reparación</label><select id="jDept"></select>
+      <span class="hint">Si eliges una (p. ej. Mecánico), solo las personas de esa área de trabajo entran en esta reparación; cada área de trabajo puede tener la suya en los mismos espacios.</span></div>
     <div class="jexist" id="jExist"></div>
     <div class="field"><span class="label">Espacios confinados de esta reparación</span><div class="zpick" id="jZones"></div>
       <span class="hint">Si en la misma área hay dos trabajos, crea una reparación para cada uno con sus espacios: cada una lleva su propio personal y su propia bitácora.</span></div>
@@ -904,12 +915,14 @@ dialog::backdrop{background:rgba(10,11,12,.65)}
 
 <dialog id="dlgExt">
   <form class="dlg" id="xForm">
-    <h2>Fechas de la reparación</h2>
+    <h2>Datos de la reparación</h2>
     <p id="xInfo" class="muted"></p>
     <div class="grid2">
       <div class="field"><label class="label" for="xStart">Fecha de inicio</label><input type="date" id="xStart" required></div>
       <div class="field"><label class="label" for="xEnd">Fecha de terminación</label><input type="date" id="xEnd" required></div>
     </div>
+    <div class="field"><label class="label" for="xOt">Orden de trabajo o descripción</label><input id="xOt" maxlength="120"></div>
+    <div class="field"><label class="label" for="xGroup">Reparación general (para agrupar)</label><input id="xGroup" maxlength="80" list="jGroups"></div>
     <div class="acts">
       <button type="button" class="btn" data-act="closeDlg">Cancelar</button>
       <button type="submit" class="btn primary">Guardar fechas</button>
@@ -991,10 +1004,18 @@ const jobZones=j=>j&&Array.isArray(j.zones)&&j.zones.length?j.zones:null;
 const jobCovers=(j,zid)=>{const zs=jobZones(j);return !zs||zs.includes(zid)};
 const jobPid=j=>j.plant||plantOfZone(j.z);
 const plantJobs=pid=>jobs().filter(j=>jobPid(j)===pid);
-const jobForZone=(pid,zid)=>{if(!pid)return null;const a=plantJobs(pid).filter(j=>jobStarted(j)&&!inspOver(j));return a.find(j=>jobZones(j)&&jobZones(j).includes(zid))||a.find(j=>!jobZones(j))||null};
+// Área de trabajo de la reparación: '' = todas; si no, la clave (p. ej. 'mecanico', '-' = General)
+const jobDept=j=>j&&j.dept?(specKey(j.dept)||'-'):'';
+const workerDept=w=>specKey(w&&(w.spec!=null?w.spec:w.wSpec))||'-';
+const deptName=k=>!k?'Todas las áreas de trabajo':k==='-'?'General':(deptList().find(([x])=>x===k)||[k,k])[1];
+// Reparación a la que se suma una entrada: primero la de su área de trabajo, luego la general (todas)
+const jobForZone=(pid,zid,w)=>{if(!pid)return null;const a=plantJobs(pid).filter(j=>jobStarted(j)&&!inspOver(j)&&jobCovers(j,zid)),sp=j=>!!jobZones(j);
+  const pick=f=>a.find(j=>f(j)&&sp(j))||a.find(j=>f(j)&&!sp(j));
+  if(w){const wd=workerDept(w);return pick(j=>jobDept(j)===wd)||pick(j=>!jobDept(j))||null}
+  return pick(j=>!jobDept(j))||pick(()=>true)||null};
 const jobSpaceNames=j=>{const zs=jobZones(j);return zs?zs.map(z=>(L.zones.get(z)||{}).name).filter(Boolean):null};
 // Espacio ya ocupado por otra reparación abierta (activa o programada) de la misma área
-const zoneTaken=(pid,zid,exceptId)=>plantJobs(pid).find(j=>j.id!==exceptId&&!isInsp(j)&&jobCovers(j,zid))||null;
+const zoneTaken=(pid,zid,exceptId,dept)=>plantJobs(pid).find(j=>j.id!==exceptId&&!isInsp(j)&&jobCovers(j,zid)&&jobDept(j)===(dept||''))||null;
 const crewOf=jid=>[...L.crew.values()].filter(c=>c.job===jid).sort((a,b)=>a.at-b.at);
 const visitLimit=v=>v.lim!=null?+v.lim||0:(+((L.workers.get(v.w)||{}).limitMin)||+((L.zones.get(v.z)||{}).limitMin)||0);
 const visitPlant=v=>v.p||plantOfZone(v.z);
@@ -1134,14 +1155,16 @@ async function toggle(w,via){
   if(open){const r=await closeVisit(open,via);return {kind:'out',w,v:open,t:r.t,d:r.t-open.in,lim:visitLimit(open),rest:r.rest,restEnd:r.restEnd}}
   const z=L.zones.get(selZone),p=z&&L.plants.get(z.plant);
   if(!z||!p)return {kind:'err',title:'Elige el espacio',msg:'La clave de '+w.name+' es correcta. Toca primero la planta, el área y el espacio confinado donde va a entrar (pasos 1, 2 y 3) y vuelve a escanear.'};
-  if(!jobForZone(p.id,z.id)){const fut=jobs().find(j=>jobPid(j)===p.id&&!jobStarted(j)&&jobCovers(j,z.id)),other=jobForPlant(p.id);
+  if(!jobForZone(p.id,z.id,w)){const fut=jobs().find(j=>jobPid(j)===p.id&&!jobStarted(j)&&jobCovers(j,z.id)),other=jobForPlant(p.id);
+    const here=plantJobs(p.id).filter(j=>jobStarted(j)&&!inspOver(j)&&jobCovers(j,z.id));
+    if(here.length)return {kind:'err',title:'Sin reparación de su área',msg:'En '+z.name+' hay reparación de '+[...new Set(here.map(j=>deptName(jobDept(j))))].join(', ')+', pero no de '+deptName(workerDept(w))+' (área de trabajo de '+w.name+'). En Reparaciones crea la de '+deptName(workerDept(w))+' para '+z.name+' y vuelve a escanear su casco.'};
     if(other&&!fut)return {kind:'err',title:'Espacio sin reparación',msg:'El espacio '+z.name+' no está incluido en ninguna reparación activa de '+p.name+'. Las reparaciones de esa área son para otros espacios. En Reparaciones crea una para '+z.name+' (o agrégalo a una existente) y vuelve a escanear el casco de '+w.name+'.'};
     return {kind:'err',title:'Sin reparación activa',msg:'No hay una reparación activa para '+z.name+' en '+p.name+(fut?' (la reparación '+fut.name+' empieza el '+fmtDay(fut.start)+')':'')+'. Crea o inicia una en Reparaciones y vuelve a escanear el casco de '+w.name+'.'}}
   if(certExpired(w))return {kind:'err',title:'Acceso bloqueado',msg:w.name+' tiene vencida su capacitación de espacios confinados (venció el '+w.cert+'). No puede entrar hasta renovarla y actualizar la fecha en Personal.'};
   if(bpBlocked(w))return {kind:'err',title:'Acceso bloqueado',msg:w.name+' está como NO APTO en su chequeo de presión arterial (carnet médico). No puede entrar hasta tener un chequeo apto y actualizarlo en Personal.'};
   const rest=activeRestOf(w.id);let restWarn='';
   if(rest){if(now<rest.restEnd)restWarn='Entró antes de terminar su descanso: le faltaban '+dur(rest.restEnd-now)+'.';await patch('visits',rest.id,{restDone:true})}
-  const st=L.sites.get(p.site),j=jobForZone(p.id,z.id),lim=selReg,v={w:w.id,wName:w.name,wCo:w.company||'',wType:w.type||'',wSpec:w.spec||'',supName:supOf(w),s:p.site||'',sName:st?st.name:'',p:p.id,pName:p.name,z:z.id,zName:z.name,in:now,out:0,open:true,via,lim,job:j?j.id:'',jobName:j?j.name:''};
+  const st=L.sites.get(p.site),j=jobForZone(p.id,z.id,w),lim=selReg,v={w:w.id,wName:w.name,wCo:w.company||'',wType:w.type||'',wSpec:w.spec||'',supName:supOf(w),s:p.site||'',sName:st?st.name:'',p:p.id,pName:p.name,z:z.id,zName:z.name,in:now,out:0,open:true,via,lim,job:j?j.id:'',jobName:j?j.name:''};
   await put('visits',uid('v'),v);
   if(j)await addToJob(j,w);
   beep(true);
@@ -1284,7 +1307,7 @@ function renderBoard(){
     return `<details class="specgrp stgrp" data-d="${esc(k)}" style="--sc:${specColor(g.label)}" ${openK===k?'open':''} ${gs.length===1?'data-auto="1"':''}>
       <summary><b>${esc(g.label)}</b><span class="muted">${n} adentro (${P} P · ${n-P} C)${rs?' · '+rs+' en descanso':''} · toca para ver</span>
         ${exc?`<span class="pill over">${exc} excedido${exc>1?'s':''}</span>`:warn?`<span class="pill warn">${warn} cerca del límite</span>`:'<span class="pill in">En tiempo</span>'}</summary>
-      <div class="stbody">${[...byZ.values()].map(zv=>{const v0=zv[0],p=L.plants.get(visitPlant(v0)),z=L.zones.get(v0.z),st=p&&L.sites.get(p.site),j=p&&jobForZone(p.id,v0.z);
+      <div class="stbody">${[...byZ.values()].map(zv=>{const v0=zv[0],p=L.plants.get(visitPlant(v0)),z=L.zones.get(v0.z),st=p&&L.sites.get(p.site),j=(v0.job&&L.jobs.get(v0.job))||(p&&jobForZone(p.id,v0.z));
         return `<section class="zcard" style="--zc:${pColorOf(p)}"><header>${p?pTag(p):''}<div><b>${esc(z?z.name:v0.zName)}</b><small>${esc([st&&st.name,p?p.name:v0.pName].filter(Boolean).join(' › '))}${j?' · '+esc(j.name):''}</small></div><span class="cnt num">${zv.length}</span></header>${zv.map(personRow).join('')}</section>`}).join('')}</div>
     </details>`}).join('');
 }
@@ -1334,10 +1357,10 @@ function renderScanSetup(){
   $('#spaceChips').innerHTML=sp.length?sp.map(z=>{const n=ov.filter(v=>v.z===z.id).length;
     return `<button type="button" class="chip" data-act="pickZone" data-id="${esc(z.id)}" aria-pressed="${z.id===selZone}">${esc(z.name)}${n?`<small>${n} adentro</small>`:''}</button>`}).join('')
     :'<div class="muted">Esta área no tiene espacios confinados. Agrégalos en <b>Plantas</b>.</div>';
-  const p=L.plants.get(selPlant),j=p&&(selZone?jobForZone(p.id,selZone):jobForPlant(p.id));
+  const p=L.plants.get(selPlant),j=p&&(selZone?jobForZone(p.id,selZone):jobForPlant(p.id)),cov=p&&selZone?plantJobs(p.id).filter(x=>jobStarted(x)&&!inspOver(x)&&jobCovers(x,selZone)):[];
   $('#jobNote').classList.toggle('warn',!!p&&!j);
   const zz=L.zones.get(selZone),wh=zz?esc(zz.name)+' ('+esc(p?p.name:'')+')':esc(p?p.name:'');
-  $('#jobNote').innerHTML=!p?'':j?`Las entradas en <b>${wh}</b> se suman a la reparación <b>${esc(j.name)}</b>.`
+  $('#jobNote').innerHTML=!p?'':j&&cov.length>1?`Las entradas en <b>${wh}</b> se suman según el área de trabajo de cada persona:<ul class="jnl">${cov.map(x=>`<li><b>${esc(deptName(jobDept(x)))}</b> → ${esc(x.name)}${x.ot?' · '+esc(x.ot):''}</li>`).join('')}</ul>`:j?`Las entradas en <b>${wh}</b> se suman a la reparación <b>${esc(j.name)}</b>${jobDept(j)?' (solo '+esc(deptName(jobDept(j)))+')':''}.`
     :`⚠ <b>${wh}</b> no tiene reparación activa: <b>no se pueden registrar entradas</b>.<div class="acts2"><button type="button" class="btn small" data-act="newJob">Crear reparación</button><button type="button" class="btn small primary" data-act="newInsp">🔍 Inspección rápida</button></div>`;
   $('#regChips').innerHTML=REGS.map(([m,t])=>{const r=PAIR[m];return `<button type="button" class="regcard" data-act="pickReg" data-m="${m}" aria-pressed="${selReg===m}"><b class="num">${m||'∞'}</b><span>${m?'min adentro'+(m===2?' (P)':''):'sin límite'}</span><small>${m?'descanso '+r+' min':'descanso libre'}</small></button>`}).join('');
   $('#restChips').innerHTML=RESTS.map(([m,t])=>`<button type="button" class="chip" data-act="pickRest" data-m="${m}" aria-pressed="${selRest===m}">${t}</button>`).join('');
@@ -1369,25 +1392,28 @@ function renderJobs(){
   if(!js.length)h=`<div class="empty panel" style="grid-column:1/-1">${ready?'No hay reparaciones activas. Toca <b>Nueva reparación</b>, elige el área y sus fechas; todos los que escaneen su entrada en esa área quedarán registrados en ella.':'Cargando…'}</div>`;
   const jobCard=(j,sub)=>{const pid=j.plant||plantOfZone(j.z),p=L.plants.get(pid),cr=crewOf(j.id),jz=jobSpaceNames(j),sp=jz||(p?spacesOf(pid).map(z=>z.name):[]),x=jobExpired(j);
     return `<section class="job ${x?'expired':''}" data-jid="${esc(j.id)}" style="--zc:${pColorOf(p)}">
-      <div><h3>${esc(j.name)}</h3>${sub?'':`<div class="muted">${jobPlace(j)}</div>`}
+      <div><h3>${esc(j.name)}</h3>${sub==='area'?'':`<div class="muted">${jobPlace(j)}</div>`}${jobDept(j)||j.ot||plantJobs(pid).some(x=>jobDept(x))?`<div class="jmeta">${jobDept(j)||plantJobs(pid).some(x=>jobDept(x))?`<span class="jdp" style="--sc:${jobDept(j)?specColor(deptName(jobDept(j))):'#475569'}">${esc(deptName(jobDept(j)))}</span>`:''}${j.ot?`<span class="jot">${esc(j.ot)}</span>`:''}</div>`:''}
         <div class="jobdates"><span class="num">${jobDates(j)}</span>${jobPill(j)}</div>
         ${sp.length?`<div class="jspaces">${jz?'':'<span class="jsall">Toda el área</span>'}${sp.map(n=>`<span>${esc(n)}</span>`).join('')}</div>`:''}</div>
       ${x?'<div class="alert" style="background:var(--danger-soft);color:var(--danger)">Esta reparación ya venció. Extiéndela si sigue el trabajo o ciérrala para enviar su bitácora.</div>':''}
       <div class="label">${cr.length} ${cr.length===1?'persona registrada':'personas registradas'} en esta reparación${(()=>{const n=cr.filter(c=>openVisits().some(v=>v.w===c.w&&visitPlant(v)===pid&&jobCovers(j,v.z))).length;return n?' · '+n+' adentro aquí ahora':''})()}</div>
       ${jobStarted(j)?'':'<p class="muted">Aún no empieza: las entradas en esta área no se suman hasta la fecha de inicio.</p>'}
       ${cr.length?crewGroups(j,cr,pid):'<p class="muted">Aún nadie. Se agregan solos al escanear su entrada en esta área.</p>'}
-      <div class="tools"><button type="button" class="btn ${x?'primary':''}" data-act="extendJob" data-id="${esc(j.id)}">${j.end?'Extender o cambiar fechas':'Poner fechas'}</button>
+      <div class="tools"><button type="button" class="btn ${x?'primary':''}" data-act="extendJob" data-id="${esc(j.id)}">${j.end?'Fechas y datos':'Poner fechas'}</button>
         ${isInsp(j)?'':`<button type="button" class="btn" data-act="jobZones" data-id="${esc(j.id)}">Espacios</button>`}
         <button type="button" class="btn danger" data-act="closeJob" data-id="${esc(j.id)}">Cerrar y enviar bitácora</button></div>
     </section>`};
   // Agrupar por área: si un área tiene 2 o más reparaciones, van juntas en una sola tarjeta
-  const byP=new Map();for(const j of js){const k=j.plant||plantOfZone(j.z)||'-';if(!byP.has(k))byP.set(k,[]);byP.get(k).push(j)}
-  h+=[...byP.entries()].map(([pid,g])=>{if(g.length===1)return jobCard(g[0],false);
-    const p=L.plants.get(pid),st=p&&L.sites.get(p.site),nin=openVisits().filter(v=>visitPlant(v)===pid).length,nx=g.filter(jobExpired).length;
-    return `<details class="jarea" data-p="${esc(pid)}" style="--zc:${pColorOf(p)}" ${jgClosed.has(pid)?'':'open'}><summary>${p?pTag(p):''}<div><b>${esc(p?p.name:(g[0].pName||'Área'))}</b><small>${esc(st?st.name:'')}${st?' · ':''}${g.length} reparaciones en esta área${nin?' · '+nin+' adentro':''}</small></div>${nx?`<span class="pill over">${nx} vencida${nx>1?'s':''}</span>`:''}<span class="chev">▸</span></summary>
-      <div class="jgbody">${g.map(j=>jobCard(j,true)).join('')}</div></details>`}).join('');
+  // Agrupar: por nombre general si lo tiene; si no, por área (cuando el área tiene 2 o más)
+  const gk=j=>j.group?'g:'+specKey(j.group):'p:'+(j.plant||plantOfZone(j.z)||'-');
+  const byP=new Map();for(const j of js){const k=gk(j);if(!byP.has(k))byP.set(k,[]);byP.get(k).push(j)}
+  h+=[...byP.entries()].map(([key,g])=>{const isG=key[0]==='g';if(g.length===1&&!isG)return jobCard(g[0],false);
+    const pids=[...new Set(g.map(j=>j.plant||plantOfZone(j.z)))],p=L.plants.get(pids[0]),st=p&&L.sites.get(p.site),nin=openVisits().filter(v=>g.some(j=>j.id===v.job)).length,nx=g.filter(jobExpired).length;
+    const title=isG?g[0].group:(p?p.name:(g[0].pName||'Área')),sub2=isG?pids.map(x=>{const pp=L.plants.get(x);return pp?pp.code+' · '+pp.name:''}).filter(Boolean).join(', '):(st?st.name:'');
+    return `<details class="jarea" data-p="${esc(key)}" style="--zc:${pColorOf(p)}" ${jgClosed.has(key)?'':'open'}><summary>${isG?'<span class="tag jgtag">REP</span>':p?pTag(p):''}<div><b>${esc(title)}</b><small>${esc(sub2)}${sub2?' · ':''}${g.length} ${g.length===1?'reparación':'reparaciones'}${nin?' · '+nin+' adentro':''}</small></div>${nx?`<span class="pill over">${nx} vencida${nx>1?'s':''}</span>`:''}<span class="chev">▸</span></summary>
+      <div class="jgbody">${g.map(j=>jobCard(j,isG&&pids.length>1?'group':'area')).join('')}</div></details>`}).join('');
   if(cl.length)h+=`<div class="sitehead" style="margin-top:12px">Reparaciones cerradas</div>`+cl.map(j=>`<section class="job closed">
-      <div><h3>${esc(j.name)}</h3><div class="muted">${jobPlace(j)}</div><div class="jobdates"><span class="num">${jobDates(j)}</span>${jobPill(j)}<span class="muted">Cerrada el ${fmtD(j.closedAt||Date.now())}</span></div></div>
+      <div><h3>${esc(j.name)}</h3><div class="muted">${jobPlace(j)}</div>${j.ot||j.dept||j.group?`<div class="jmeta">${j.group?`<span class="jot">${esc(j.group)}</span>`:''}${j.dept?`<span class="jdp" style="--sc:${specColor(j.dept)}">${esc(j.dept)}</span>`:''}${j.ot?`<span class="jot">${esc(j.ot)}</span>`:''}</div>`:''}<div class="jobdates"><span class="num">${jobDates(j)}</span>${jobPill(j)}<span class="muted">Cerrada el ${fmtD(j.closedAt||Date.now())}</span></div></div>
       <div class="tools"><button type="button" class="btn small" data-act="sendJobLog" data-id="${esc(j.id)}">Enviar bitácora</button>
         <button type="button" class="btn small danger" data-act="delJob" data-id="${esc(j.id)}" data-confirm>Quitar de la lista</button></div></section>`).join('');
   el.innerHTML=h;
@@ -1524,7 +1550,7 @@ function renderLog(){
   el.innerHTML=`<div class="jlog">${jobGroups(rows).map(({k,vs,j})=>{
     const ppl=new Set(vs.map(v=>v.w)).size,tot=vs.reduce((a,v)=>a+((v.open?Date.now():v.out)-v.in),0),exc=vs.filter(exceeded).length,ins=vs.filter(v=>v.open).length;
     return `<section class="panel jgroup"><header><div><h3>${esc(j?j.name:k?(vs[0].jobName||'Reparación eliminada'):'Sin reparación')}</h3>
-        ${j?`<div class="muted">${jobPlace(j)}</div><div class="jobdates"><span class="num">${jobDates(j)}</span>${jobPill(j)}</div>`:k?'':'<div class="muted">Entradas en áreas que no tenían una reparación activa.</div>'}</div>
+        ${j?`<div class="muted">${jobPlace(j)}</div>${j.ot||j.dept||j.group?`<div class="jmeta">${j.group?`<span class="jot">${esc(j.group)}</span>`:''}${j.dept?`<span class="jdp" style="--sc:${specColor(j.dept)}">${esc(j.dept)}</span>`:''}${j.ot?`<span class="jot">${esc(j.ot)}</span>`:''}</div>`:''}<div class="jobdates"><span class="num">${jobDates(j)}</span>${jobPill(j)}</div>`:k?'':'<div class="muted">Entradas en áreas que no tenían una reparación activa.</div>'}</div>
         <button type="button" class="btn small primary" data-act="sendJobLog" data-id="${esc(k)}">Enviar bitácora</button></header>
       <div class="jsum"><div><b class="num">${ppl}</b><span>personas</span></div><div><b class="num">${vs.length}</b><span>ingresos</span></div><div><b class="num">${hh(tot)}</b><span>horas hombre trabajadas</span></div><div><b class="num" style="${exc?'color:var(--danger)':''}">${exc}</b><span>excedieron su tiempo</span></div>${ins?`<div><b class="num" style="color:var(--safe)">${ins}</b><span>adentro ahora</span></div>`:''}</div>
       <div class="jdept">${deptStats(vs).map(d=>`<div style="--sc:${specColor(d.label)}"><b>${esc(d.label)}</b> · ${d.ppl} ${d.ppl===1?'persona':'personas'} (${d.P} P · ${d.C} C) · ${d.n} ingresos · <span class="num">${hh(d.tot)} HH</span>${d.exc?` · <b style="color:var(--danger)">${d.exc} excedieron</b>`:''}${d.ins?` · <b style="color:var(--safe)">${d.ins} adentro</b>`:''}</div>`).join('')}</div>
@@ -1591,7 +1617,7 @@ async function pdfFor(rows,o){
 }
 function jobInfo(j,k,rows){if(!j)return {title:k?'Reparación: '+((rows[0]&&rows[0].jobName)||'eliminada'):'Entradas sin reparación',lines:[k?'':'Entradas en áreas que no tenían una reparación activa.']};
   const pid=j.plant||plantOfZone(j.z),p=L.plants.get(pid),st=p&&L.sites.get(p.site);
-  return {title:'Reparación: '+j.name,lines:['Planta / área: '+[st&&st.name,p?p.name:j.pName].filter(Boolean).join(' · '),'Fechas: '+jobDates(j)+(j.status==='closed'?' · Cerrada el '+fmtD(j.closedAt||Date.now()):jobExpired(j)?' · VENCIDA':'')].concat(isInsp(j)?['Tipo: INSPECCIÓN RÁPIDA · Motivo: '+(j.motivo||'')+' · Autorizó: '+(j.authName||'')]:[])}}
+  return {title:'Reparación: '+j.name,lines:(j.group?['Reparación general: '+j.group]:[]).concat(j.ot?['Orden de trabajo: '+j.ot]:[]).concat(j.dept?['Área de trabajo: '+j.dept]:[]).concat(['Planta / área: '+[st&&st.name,p?p.name:j.pName].filter(Boolean).join(' · '),'Fechas: '+jobDates(j)+(j.status==='closed'?' · Cerrada el '+fmtD(j.closedAt||Date.now()):jobExpired(j)?' · VENCIDA':'')]).concat(isInsp(j)?['Tipo: INSPECCIÓN RÁPIDA · Motivo: '+(j.motivo||'')+' · Autorizó: '+(j.authName||'')]:[])}}
 async function jobPdf(j,k,rows){const name=j?j.name:(rows[0]&&rows[0].jobName)||'sin-reparacion',info=jobInfo(j,k,rows);
   return pdfFor(rows,{...info,job:true,fname:'bitacora-reparacion-'+slug(name)+'-'+dayKey(Date.now())+'.pdf'})}
 async function viewPdf(){const d=$('#logDate').value,what=d?'del '+fmtD(new Date(d+'T12:00').getTime()):'completa';
@@ -1754,46 +1780,52 @@ $('#zForm').addEventListener('submit',async e=>{e.preventDefault();
 /* ---------- reparaciones ---------- */
 function openJob(){const ps=plants();if(!ps.length){toast('Primero agrega un área.');return}
   $('#jName').value='';const tk=dayKey(Date.now());$('#jStart').value=tk;$('#jEnd').value=plusDays(tk,7);$('#jPlant').innerHTML=ps.map(p=>{const x=L.sites.get(p.site);return `<option value="${esc(p.id)}">${esc((x?x.name+' › ':'')+p.code+' · '+p.name+(()=>{const n=plantJobs(p.id).filter(j=>!isInsp(j)).length;return n?' ('+n+(n===1?' reparación':' reparaciones')+')':''})())}</option>`}).join('');
-  if(ps.some(p=>p.id===selPlant))$('#jPlant').value=selPlant;zonePick('#jZones',$('#jPlant').value,null,'');jobExistNote();$('#dlgJob').showModal()}
+  if(ps.some(p=>p.id===selPlant))$('#jPlant').value=selPlant;$('#jOt').value='';$('#jGroup').value='';$('#jGroups').innerHTML=[...new Set(jobs().map(j=>j.group).filter(Boolean))].map(g=>`<option value="${esc(g)}"></option>`).join('');
+  $('#jDept').innerHTML='<option value="">Todas las áreas de trabajo</option>'+deptList().map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join('');$('#jDept').value='';
+  jobPlantChanged();$('#dlgJob').showModal()}
+function jobPlantChanged(){const pid=$('#jPlant').value,g=plantJobs(pid).map(j=>j.group).find(Boolean);if(g&&!$('#jGroup').value.trim())$('#jGroup').value=g;zonePick('#jZones',pid,null,'',$('#jDept').value);jobExistNote()}
 // Lista de espacios con casillas: "Todos" o algunos. Los que ya tiene otra reparación salen bloqueados.
-function zonePick(sel,pid,cur,exceptId){const box=$(sel),sp=spacesOf(pid);if(!box)return;
+function zonePick(sel,pid,cur,exceptId,dept){const box=$(sel),sp=spacesOf(pid);if(!box)return;
   if(!sp.length){box.innerHTML='<p class="muted">Esta área no tiene espacios confinados todavía.</p>';return}
-  const tk=sp.map(z=>zoneTaken(pid,z.id,exceptId)),anyTaken=tk.some(Boolean),all=!cur&&!anyTaken;
+  const tk=sp.map(z=>zoneTaken(pid,z.id,exceptId,dept)),anyTaken=tk.some(Boolean),all=!cur&&!anyTaken;
   box.classList.toggle('allon',all);
-  box.innerHTML=`<label class="zopt all"><input type="checkbox" data-all ${all?'checked':''} ${anyTaken?'disabled':''}><span><b>Todos los espacios del área</b><small class="zall">${anyTaken?'No disponible: algunos espacios ya están en otra reparación':'Incluye: '+esc(sp.map(z=>z.name).join(', '))+'. Desmárcalo para elegir solo algunos.'}</small></span></label>`
-    +sp.map((z,i)=>{const t=tk[i],on=!t&&(all||(cur||[]).includes(z.id));return `<label class="zopt ${t?'off':''}"><input type="checkbox" data-z="${esc(z.id)}" ${on?'checked':''} ${t||all?'disabled':''}><span>${esc(z.name)}${t?`<small>Ya está en: ${esc(t.name)}</small>`:''}</span></label>`}).join('')}
-function jobExistNote(){const pid=$('#jPlant').value,box=$('#jExist');if(!box)return;const ex=plantJobs(pid).filter(j=>!isInsp(j)),p=L.plants.get(pid),sp=spacesOf(pid);
-  if(!ex.length){box.innerHTML='';box.hidden=true;$('#jForm button[type=submit]').disabled=false;return}
-  const free=sp.filter(z=>!zoneTaken(pid,z.id,'')),full=!free.length;box.hidden=false;
-  box.innerHTML=`<b>${esc(p?p.name:'Esta área')} ya tiene ${ex.length===1?'una reparación':ex.length+' reparaciones'}:</b>`+ex.map(j=>`<div class="jx"><span><b>${esc(j.name)}</b><small>${jobSpaceNames(j)?esc(jobSpaceNames(j).join(', ')):'Toda el área'} · ${esc(jobDates(j))}</small></span><button type="button" class="btn small" data-act="goJobCard" data-id="${esc(j.id)}">Ver</button></div>`).join('')
-    +(full?`<p class="jxmsg">Todos sus espacios ya están en ${ex.length===1?'esa reparación':'esas reparaciones'}: las entradas ahí <b>ya se suman ${ex.length===1?'a ella':'a la que corresponde a cada espacio'}</b>, no hace falta crear otra.${isAdmin()?' Si es un trabajo distinto, toca <b>Ver</b> y usa <b>Espacios</b> para dejarle solo sus espacios; los demás quedarán libres para una reparación nueva.':' Si es un trabajo distinto, pide al administrador que separe los espacios.'}</p>`
-      :`<p class="jxmsg">Puedes crear otra reparación con los espacios libres: <b>${esc(free.map(z=>z.name).join(', '))}</b>.</p>`);
-  $('#jForm button[type=submit]').disabled=full}
+  box.innerHTML=`<label class="zopt all"><input type="checkbox" data-all ${all?'checked':''} ${anyTaken?'disabled':''}><span><b>Todos los espacios del área</b><small class="zall">${anyTaken?'No disponible: algunos espacios ya tienen reparación de '+esc(deptName(dept||'')):'Incluye: '+esc(sp.map(z=>z.name).join(', '))+'. Desmárcalo para elegir solo algunos.'}</small></span></label>`
+    +sp.map((z,i)=>{const t=tk[i],on=!t&&(all||(cur||[]).includes(z.id));return `<label class="zopt ${t?'off':''}"><input type="checkbox" data-z="${esc(z.id)}" ${on?'checked':''} ${t||all?'disabled':''}><span>${esc(z.name)}${t?`<small>Ya está en: ${esc(t.name)}${dept?' ('+esc(deptName(dept))+')':''}</small>`:''}</span></label>`}).join('')}
+function jobExistNote(){const pid=$('#jPlant').value,box=$('#jExist');if(!box)return;const ex=plantJobs(pid).filter(j=>!isInsp(j)),p=L.plants.get(pid),sp=spacesOf(pid),dept=$('#jDept').value;
+  const sub=$('#jForm button[type=submit]');
+  if(!ex.length){box.innerHTML='';box.hidden=true;sub.disabled=false;return}
+  const free=sp.filter(z=>!zoneTaken(pid,z.id,'',dept)),full=!free.length;box.hidden=false;
+  box.innerHTML=`<b>${esc(p?p.name:'Esta área')} ya tiene ${ex.length===1?'una reparación':ex.length+' reparaciones'}:</b>`+ex.map(j=>`<div class="jx"><span><b>${esc(j.name)}</b><small><span class="jdp">${esc(deptName(jobDept(j)))}</span> ${j.ot?'· '+esc(j.ot)+' ':''}· ${jobSpaceNames(j)?esc(jobSpaceNames(j).join(', ')):'Toda el área'} · ${esc(jobDates(j))}</small></span><button type="button" class="btn small" data-act="goJobCard" data-id="${esc(j.id)}">Ver</button></div>`).join('')
+    +(full?`<p class="jxmsg">Ya hay una reparación de <b>${esc(deptName(dept))}</b> en todos sus espacios. Si es para otra área de trabajo (Mecánico, Refractario…), <b>elige arriba su área de trabajo</b> y podrás crearla en los mismos espacios.</p>`
+      :`<p class="jxmsg">Puedes crear la de <b>${esc(deptName(dept))}</b>${free.length<sp.length?' en: <b>'+esc(free.map(z=>z.name).join(', '))+'</b>':''}. ${ex.some(j=>j.group)?'Se verá junto con las demás en <b>'+esc(ex.find(j=>j.group).group)+'</b>.':'Para verlas juntas, ponles el mismo <b>nombre general</b>.'}</p>`);
+  sub.disabled=full}
 function zonePickVal(sel){const box=$(sel);if(!box)return {all:true,zs:[]};const a=box.querySelector('[data-all]');if(a&&a.checked)return {all:true,zs:[]};
   return {all:false,zs:[...box.querySelectorAll('[data-z]:checked')].map(i=>i.dataset.z)}}
 document.addEventListener('change',e=>{const t=e.target;if(!t.closest)return;const box=t.closest('.zpick');if(!box)return;
   if(t.matches('[data-all]')){box.classList.toggle('allon',t.checked);}
   if(t.matches('[data-all]'))box.querySelectorAll('[data-z]').forEach(i=>{const off=i.closest('.zopt').classList.contains('off');i.disabled=t.checked||off;if(!off)i.checked=t.checked})});
-$('#jPlant').addEventListener('change',()=>{zonePick('#jZones',$('#jPlant').value,null,'');jobExistNote()});
+$('#jPlant').addEventListener('change',jobPlantChanged);
+$('#jDept').addEventListener('change',()=>{zonePick('#jZones',$('#jPlant').value,null,'',$('#jDept').value);jobExistNote()});
 let extJob=null;
 const jobStart=j=>j.start||(j.createdAt?dayKey(j.createdAt):'');
-function openExt(j){extJob=j;$('#xInfo').textContent=j.name+(j.end?' · termina el '+fmtDay(j.end):' · sin fecha de terminación');$('#xStart').value=jobStart(j);
+function openExt(j){extJob=j;$('#xOt').value=j.ot||'';$('#xGroup').value=j.group||'';$('#jGroups').innerHTML=[...new Set(jobs().map(x=>x.group).filter(Boolean))].map(g=>`<option value="${esc(g)}"></option>`).join('');$('#xInfo').textContent=j.name+(j.end?' · termina el '+fmtDay(j.end):' · sin fecha de terminación');$('#xStart').value=jobStart(j);
   const base=j.end&&j.end>dayKey(Date.now())?j.end:dayKey(Date.now());$('#xEnd').value=plusDays(base,7);$('#xEnd').min=dayKey(Date.now());$('#dlgExt').showModal()}
 $('#xForm').addEventListener('submit',async e=>{e.preventDefault();const v=$('#xEnd').value,st=$('#xStart').value;if(!extJob||!v||!st)return;
   if(v<dayKey(Date.now())){toast('La fecha de terminación debe ser de hoy en adelante.');return}
   if(v<st){toast('La fecha de terminación no puede ser antes de la de inicio.');return}
-  try{await patch('jobs',extJob.id,{start:st,end:v,status:'open'});$('#dlgExt').close();toast('Fechas guardadas: del '+fmtDay(st)+' al '+fmtDay(v)+'.')}catch(x){}});
+  try{await patch('jobs',extJob.id,{start:st,end:v,status:'open',ot:$('#xOt').value.trim(),group:$('#xGroup').value.trim()});$('#dlgExt').close();toast('Fechas guardadas: del '+fmtDay(st)+' al '+fmtDay(v)+'.')}catch(x){}});
 $('#jForm').addEventListener('submit',async e=>{e.preventDefault();
   const name=$('#jName').value.trim(),p=L.plants.get($('#jPlant').value),start=$('#jStart').value,end=$('#jEnd').value;if(!name||!p||!start||!end)return;
   if(end<start){toast('La fecha de terminación no puede ser antes de la de inicio.');return}
   const zp=zonePickVal('#jZones');if(!zp.all&&!zp.zs.length){toast('Marca al menos un espacio confinado o "Todos los espacios del área".');return}
-  if(zp.all&&spacesOf(p.id).some(z=>zoneTaken(p.id,z.id,''))){toast('Algunos espacios de '+p.name+' ya están en otra reparación. Marca solo los espacios libres.');return}
-  try{const id=uid('j'),row={name,plant:p.id,pName:p.name,start,end,status:'open',createdAt:Date.now()};if(!zp.all)row.zones=zp.zs;await put('jobs',id,row);
-    for(const v of openVisits().filter(v=>visitPlant(v)===p.id&&(zp.all||zp.zs.includes(v.z))))await put('crew',id+'-'+v.w,{job:id,w:v.w,name:v.wName,at:Date.now()});
+  const dept=$('#jDept').value,ot=$('#jOt').value.trim(),grp=$('#jGroup').value.trim();
+  if((zp.all?spacesOf(p.id).map(z=>z.id):zp.zs).some(z=>zoneTaken(p.id,z,'',dept))){toast('Algunos de esos espacios ya tienen reparación de '+deptName(dept)+'. Marca solo los libres o elige otra área de trabajo.');return}
+  try{const id=uid('j'),row={name,plant:p.id,pName:p.name,start,end,status:'open',createdAt:Date.now()};if(!zp.all)row.zones=zp.zs;if(dept)row.dept=dept==='-'?'General':(deptList().find(([k])=>k===dept)||[0,dept])[1];if(ot)row.ot=ot;if(grp)row.group=grp;await put('jobs',id,row);
+    for(const v of openVisits().filter(v=>visitPlant(v)===p.id&&(zp.all||zp.zs.includes(v.z))&&(!dept||workerDept(L.workers.get(v.w)||{spec:v.wSpec})===dept)))await put('crew',id+'-'+v.w,{job:id,w:v.w,name:v.wName,at:Date.now()});
     $('#dlgJob').close();toast('Reparación creada. Quien escanee su entrada en '+(zp.all?p.name:zp.zs.map(z=>(L.zones.get(z)||{}).name).join(', '))+' quedará activo en ella.')}catch(x){}});
 // Cambiar los espacios de una reparación existente (solo administrador)
 let zEditJob=null;
-function openJobZones(j){zEditJob=j;const pid=jobPid(j);$('#zjInfo').textContent=j.name;zonePick('#zjZones',pid,jobZones(j),j.id);$('#dlgJZ').showModal()}
+function openJobZones(j){zEditJob=j;const pid=jobPid(j);$('#zjInfo').textContent=j.name+' · '+deptName(jobDept(j));zonePick('#zjZones',pid,jobZones(j),j.id,jobDept(j));$('#dlgJZ').showModal()}
 $('#zjForm').addEventListener('submit',async e=>{e.preventDefault();const j=zEditJob;if(!j)return;const pid=jobPid(j),zp=zonePickVal('#zjZones');
   if(!zp.all&&!zp.zs.length){toast('Marca al menos un espacio.');return}
   try{await patch('jobs',j.id,{zones:zp.all?[]:zp.zs});$('#dlgJZ').close();toast('Espacios de '+j.name+' actualizados.')}catch(x){}});

@@ -308,6 +308,7 @@ body.cap [data-act="editWorker"],body.cap [data-act="delWorker"],body.cap [data-
 .chip small{font-family:var(--body);font-size:.8rem;font-weight:600;color:var(--muted);margin-left:6px}
 .chip[aria-pressed="true"]{background:var(--yellow);border-color:var(--yellow);color:var(--yellow-ink)}
 .chip[aria-pressed="true"] small{color:var(--yellow-ink)}
+.jobnote:empty{display:none}
 .jobnote{padding:10px 12px;border-radius:10px;background:var(--surface-2);font-size:.95rem}
 .pill.insp{background:#EDE4FF;color:#5B2BB5;font-weight:700;letter-spacing:.04em}
 .jobnote .acts2{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
@@ -511,6 +512,75 @@ dialog::backdrop{background:rgba(10,11,12,.65)}
 .ugrp.adm .ug-s>span{background:#3A3D43;color:#BFC2C8}.ugrp.adm .ug-s em{color:#fff}.ugrp.adm .ug-s .on em{color:#4CD38A}
 .ugrp.adm>summary::before{color:#FFC400}
 .updbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#26282C;color:#fff;padding:10px 14px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.3);font-weight:600;max-width:calc(100% - 32px)}
+.uwho{display:flex;flex-direction:column;line-height:1.2;min-width:150px}.uwho small{color:var(--muted);font-size:.8rem;font-weight:500}
+.jgroup{grid-column:1/-1;background:var(--surface-2);border:1px solid var(--line);border-left:8px solid var(--zc,#475569);border-radius:16px;padding:0}
+.jgroup>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer}
+.jgroup>summary::-webkit-details-marker{display:none}
+.jgroup>summary>div{flex:1;min-width:0}.jgroup>summary b{font-family:var(--display);font-size:1.35rem;text-transform:uppercase;letter-spacing:.03em}
+.jgroup>summary small{display:block;color:var(--muted);font-weight:600}
+.jgroup>summary .chev{transition:transform .2s;font-size:1.1rem;color:var(--muted)}.jgroup[open]>summary .chev{transform:rotate(90deg)}
+.jgbody{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;padding:0 14px 14px}
+@media (max-width:420px){.jgbody{grid-template-columns:minmax(0,1fr);padding:0 8px 10px}}
+.jgbody .job{border-top-width:5px}
+.jspaces{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.jspaces span{background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:.85rem;font-weight:600}
+.jspaces .jsall{background:var(--zc,#475569);color:#fff;border-color:transparent}
+.zpick{display:flex;flex-direction:column;gap:6px;max-height:40vh;overflow:auto;padding:2px}
+.zopt{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer}
+.zopt input{width:22px;height:22px;flex:none;margin-top:1px}.zopt small{display:block;color:var(--muted);font-weight:500}
+.zopt.all{border-width:2px}.zopt.off{opacity:.6;cursor:not-allowed}
+/* Escanear: ventanas */
+@media (min-width:821px){.scan{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}}
+@media (max-width:820px){.result:not([data-kind="in"]):not([data-kind="out"]):not([data-kind="err"]){min-height:0;padding:12px}}
+.setup{display:flex;flex-direction:column;gap:10px}
+.setuph{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.setuph b{font-family:var(--display);font-size:1.5rem;text-transform:uppercase;letter-spacing:.04em}
+.setuph small{color:var(--muted);font-weight:600}
+.win{border:2px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
+.win>summary{list-style:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px;row-gap:0;align-items:center;padding:10px 14px;cursor:pointer;min-height:60px}
+.win .wn{grid-row:1/3}.win .wl{grid-column:2;grid-row:1}.win .wv{grid-column:2;grid-row:2}.win .chev{grid-column:3;grid-row:1/3}
+.win>summary::-webkit-details-marker{display:none}
+.win .wn{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--surface-2);font-family:var(--display);font-weight:700;font-size:1.1rem;border:2px solid var(--line)}
+.win.done .wn{background:var(--yellow);border-color:var(--yellow);color:var(--yellow-ink)}
+.win .wl{font-weight:700;color:var(--muted);text-transform:uppercase;font-size:.75rem;letter-spacing:.08em}
+.win .wv{flex:1;min-width:0;font-family:var(--display);font-size:1.3rem;letter-spacing:.02em;overflow-wrap:anywhere}
+.win .wv em{font-style:normal;color:var(--muted);font-weight:600}
+.win .wv small{font-family:var(--body);font-size:.9rem;color:var(--muted);font-weight:600}
+.win .chev{color:var(--muted);transition:transform .2s;font-size:1.1rem}
+.win[open]{border-color:var(--yellow);box-shadow:0 0 0 2px var(--yellow-soft)}
+.win[open] .chev{transform:rotate(90deg)}
+.wbody{padding:4px 14px 14px;display:flex;flex-direction:column;gap:10px;border-top:1px dashed var(--line);padding-top:12px}
+.regcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.regcard{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border-radius:14px;border:2px solid var(--line);background:var(--surface);cursor:pointer}
+.regcard b{font-family:var(--display);font-size:2.2rem;line-height:1}
+.regcard span{font-weight:700;font-size:.85rem}
+.regcard small{color:var(--muted);font-size:.78rem;font-weight:600}
+.regcard[aria-pressed="true"]{background:var(--yellow);border-color:var(--yellow);color:var(--yellow-ink)}
+.regcard[aria-pressed="true"] small{color:var(--yellow-ink)}
+.chips.rest .chip{min-height:44px;font-size:1.1rem}
+.ucard>summary b{overflow-wrap:anywhere}
+.newsup{display:flex;flex-direction:column;gap:4px;margin-top:6px}.newsup input{min-height:44px;padding:0 12px;border-radius:10px;border:2px solid var(--yellow);background:var(--surface)}
+.card small.wsite{color:var(--ink);font-weight:700;text-transform:uppercase;font-size:.75rem;letter-spacing:.05em}
+.card.wk.site{border-left-color:var(--wc)}
+.card small.wsite{display:inline-flex;align-items:center;gap:5px;color:color-mix(in srgb,var(--wc,#334155) 65%,#000)}
+.card small.wsite::before{content:'';width:9px;height:9px;border-radius:50%;background:var(--wc,#94A3B8)}
+.sbadges{display:flex;flex-wrap:wrap;gap:5px;flex-basis:100%}
+.sb{display:inline-flex;align-items:center;gap:5px;font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--wc) 18%,transparent);color:color-mix(in srgb,var(--wc) 65%,#000)}
+.sb::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--wc)}
+.selchip{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:52px;padding:0 40px 0 16px;border-radius:12px;border:2px solid var(--line);background:var(--surface);cursor:pointer}
+.selchip span:first-child{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.selchip select{appearance:none;-webkit-appearance:none;border:0;background:transparent;font-family:var(--display);font-size:1.2rem;font-weight:700;letter-spacing:.03em;color:inherit;cursor:pointer;padding:6px 0;min-width:0}
+.selchip .caret{position:absolute;right:14px;pointer-events:none;color:var(--muted)}
+.selchip.on{border-color:var(--wc,var(--yellow));box-shadow:0 0 0 2px color-mix(in srgb,var(--wc,var(--yellow)) 35%,transparent)}
+.sgrps{display:flex;flex-direction:column;gap:8px}
+.sgrp{border:1px solid var(--line);border-left:6px solid var(--wc,#CBD5E1);border-radius:12px;background:var(--surface)}
+.sgrp>summary{list-style:none;display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;padding:12px 14px;cursor:pointer}
+.sgrp>summary::-webkit-details-marker{display:none}
+.sgrp>summary b{font-family:var(--display);font-size:1.15rem;text-transform:uppercase;letter-spacing:.04em;color:color-mix(in srgb,var(--wc,#334155) 65%,#000)}
+.sgrp>summary .muted{flex:1}
+.sgrp .sdot2{width:12px;height:12px;border-radius:50%;background:var(--wc,#CBD5E1)}
+.sgrp .chev{color:var(--muted);transition:transform .2s}.sgrp[open] .chev{transform:rotate(90deg)}
+.sgrp>.cards{padding:0 10px 10px}
 </style>
 </head>
 <body>
@@ -563,30 +633,6 @@ dialog::backdrop{background:rgba(10,11,12,.65)}
 
   <section class="view" id="v-escanear" hidden>
     <div class="scan">
-      <div class="panel stack">
-        <div class="step">
-          <span class="label"><b>1.</b> Planta</span>
-          <div class="chips" id="siteChips"></div>
-        </div>
-        <div class="step" id="areaStep">
-          <span class="label"><b>2.</b> Área</span>
-          <div class="tiles" id="plantTiles"></div>
-        </div>
-        <div class="step" id="spaceStep">
-          <span class="label"><b>3.</b> Espacio confinado donde entran</span>
-          <div class="chips" id="spaceChips"></div>
-          <div class="jobnote" id="jobNote"></div>
-        </div>
-        <div class="step">
-          <span class="label"><b>4.</b> Régimen de tiempo para las entradas</span>
-          <div class="chips" id="regChips"></div>
-        </div>
-        <div class="step">
-          <span class="label"><b>5.</b> Descanso al salir</span>
-          <div class="chips" id="restChips"></div>
-          <span class="hint">Se ajusta solo al elegir el régimen: 45 → 15, 30 → 30, 15 → 45, 2 (P) → 2 (P). Puedes cambiarlo si lo necesitas.</span>
-        </div>
-      </div>
       <div class="scanside">
         <div class="panel stack">
           <div class="cam" id="camBox" hidden><video id="video" playsinline muted></video><div class="reticle"></div></div>
@@ -604,6 +650,24 @@ dialog::backdrop{background:rgba(10,11,12,.65)}
         </div>
         <div class="panel result" id="result" aria-live="polite"></div>
       </div>
+      <div class="panel setup">
+        <div class="setuph"><b>¿Dónde entran?</b><small>Toca cada ventana para cambiarla</small></div>
+        <details class="win" id="wSite"><summary><span class="wn">1</span><span class="wl">Planta</span><span class="wv" id="wSiteV"></span><span class="chev">▸</span></summary>
+          <div class="wbody"><div class="chips" id="siteChips"></div></div></details>
+        <details class="win" id="areaStep"><summary><span class="wn">2</span><span class="wl">Área</span><span class="wv" id="wAreaV"></span><span class="chev">▸</span></summary>
+          <div class="wbody"><div class="tiles" id="plantTiles"></div></div></details>
+        <details class="win" id="spaceStep"><summary><span class="wn">3</span><span class="wl">Espacio confinado</span><span class="wv" id="wSpaceV"></span><span class="chev">▸</span></summary>
+          <div class="wbody"><div class="chips" id="spaceChips"></div></div></details>
+        <div class="jobnote" id="jobNote"></div>
+        <details class="win" id="wTime"><summary><span class="wn">4</span><span class="wl">Tiempo</span><span class="wv" id="wTimeV"></span><span class="chev">▸</span></summary>
+          <div class="wbody">
+            <span class="label">Régimen: tiempo máximo adentro</span>
+            <div class="regcards" id="regChips"></div>
+            <span class="label">Descanso al salir</span>
+            <div class="chips rest" id="restChips"></div>
+            <span class="hint">El descanso se ajusta solo al elegir el régimen. Puedes cambiarlo si lo necesitas.</span>
+          </div></details>
+      </div>
     </div>
   </section>
 
@@ -612,7 +676,7 @@ dialog::backdrop{background:rgba(10,11,12,.65)}
       <h2>Reparaciones activas</h2>
       <button type="button" class="btn primary" data-act="newJob">Nueva reparación</button>
     </div>
-    <p class="muted">Una reparación es de un área completa: quien escanee su entrada en cualquiera de sus espacios confinados queda activo en ella. Cada reparación tiene fecha de inicio y de terminación; al terminar, ciérrala y se envía su bitácora.</p>
+    <p class="muted">Una reparación puede abarcar toda el área o solo algunos de sus espacios confinados. Si en una misma área hay dos trabajos, crea una reparación para cada uno: cada una lleva su personal y su bitácora, y se ven juntas en una sola tarjeta. Cada reparación tiene fecha de inicio y de terminación; al terminar, ciérrala y se envía su bitácora.</p>
     <div class="jobs" id="jobs"></div>
   </section>
 
@@ -625,6 +689,7 @@ dialog::backdrop{background:rgba(10,11,12,.65)}
     <div class="pfilters">
       <input type="search" id="pSearch" placeholder="Buscar por nombre, clave, puesto o contratista" autocomplete="off">
       <div class="chips" id="pfType"></div>
+      <div class="chips" id="pfSite"></div>
       <div class="chips" id="pfSpec"></div>
     </div>
     <div class="companies" id="cards"></div>
@@ -693,10 +758,13 @@ dialog::backdrop{background:rgba(10,11,12,.65)}
         <div class="chips" id="wType"><button type="button" class="chip" data-act="pickType" data-t="P"><span class="tb tb-P">P</span> Propia</button><button type="button" class="chip" data-act="pickType" data-t="C"><span class="tb tb-C">C</span> Contratista</button></div></div>
       <div class="field" id="wCoBox" hidden><label class="label" for="wCo">Nombre de la contratista</label><input id="wCo" maxlength="80" list="coList" placeholder="Ej. Servicios Industriales del Norte"><datalist id="coList"></datalist></div>
       <div class="field"><label class="label" for="wRole">Puesto</label><input id="wRole" maxlength="60"></div>
-      <div class="field"><label class="label" for="wSpec">Especialidad</label><input id="wSpec" maxlength="40" list="specList" placeholder="Ej. Refractario, Mecánico"><datalist id="specList"><option value="Refractario"></option><option value="Mecánico"></option><option value="Eléctrico"></option><option value="Soldadura"></option><option value="Instrumentación"></option><option value="Civil"></option><option value="Pintura"></option><option value="Limpieza industrial"></option><option value="Seguridad (EHS)"></option><option value="Supervisión"></option><option value="Operación"></option></datalist></div>
+      <div class="field"><label class="label" for="wSpec">Especialidad</label><input id="wSpec" maxlength="40" list="specList" placeholder="General (si no tiene una especialidad)"><datalist id="specList"><option value="General"></option><option value="Refractario"></option><option value="Mecánico"></option><option value="Eléctrico"></option><option value="Soldadura"></option><option value="Instrumentación"></option><option value="Civil"></option><option value="Pintura"></option><option value="Limpieza industrial"></option><option value="Seguridad (EHS)"></option><option value="Supervisión"></option><option value="Operación"></option><option value="Calderería"></option><option value="Hidráulica"></option><option value="Lubricación"></option><option value="Maniobras"></option><option value="Andamios"></option><option value="Ayudante general"></option></datalist></div>
       <div class="field"><label class="label" for="wBp">Presión arterial</label>
         <select id="wBp"><option value="">Sin dato</option><option value="apto">Apto</option><option value="noapto">No apto</option><option value="chequeo">Requiere chequeo</option></select></div>
-      <div class="field"><label class="label" for="wSup">Supervisor</label><select id="wSup"></select></div>
+      <div class="field"><label class="label" for="wBase">Planta donde trabaja</label><select id="wBase"></select>
+        <span class="hint">Sirve para distinguir, por ejemplo, a los mecánicos de una planta y de otra.</span></div>
+      <div class="field"><label class="label" for="wSup">Supervisor</label><select id="wSup"></select>
+        <div class="newsup" id="wSupNew" hidden><input id="wSupName" maxlength="80" placeholder="Nombre completo del supervisor nuevo"><span class="hint">Se da de alta como supervisor (con su propio código) al guardar.</span></div></div>
       <div class="field" style="justify-content:flex-end"><label class="check"><input type="checkbox" id="wIsSup"> Esta persona es supervisor</label></div>
       <div class="field" style="grid-column:1/-1"><label class="label" for="wCert">Capacitación de espacios confinados: vigente hasta</label><input type="date" id="wCert">
         <span class="hint">Fecha en que vence el curso o constancia que autoriza a esta persona a <b>entrar a espacios confinados</b>. Si la fecha ya pasó, la app <b>le bloquea la entrada</b> al escanear su casco hasta que se renueve.</span></div>
@@ -758,6 +826,8 @@ dialog::backdrop{background:rgba(10,11,12,.65)}
     <h2>Nueva reparación</h2>
     <div class="field"><label class="label" for="jName">Nombre de la reparación</label><input id="jName" required maxlength="80" placeholder="Ej. Cambio de ladrillo refractario"></div>
     <div class="field"><label class="label" for="jPlant">Área</label><select id="jPlant" required></select></div>
+    <div class="field"><span class="label">Espacios confinados de esta reparación</span><div class="zpick" id="jZones"></div>
+      <span class="hint">Si en la misma área hay dos trabajos, crea una reparación para cada uno con sus espacios: cada una lleva su propio personal y su propia bitácora.</span></div>
     <div class="grid2">
       <div class="field"><label class="label" for="jStart">Fecha de inicio</label><input type="date" id="jStart" required></div>
       <div class="field"><label class="label" for="jEnd">Fecha de terminación</label><input type="date" id="jEnd" required></div>
@@ -776,7 +846,7 @@ dialog::backdrop{background:rgba(10,11,12,.65)}
     <h2>¿Quién eres?</h2>
     <p class="muted">Escribe tu nombre completo. Todo lo que registres en la app quedará firmado con tu nombre.</p>
     <div class="field"><label class="label" for="nName">Nombre completo</label><input id="nName" required maxlength="60" autocomplete="name" placeholder="Ej. Juan Pérez López"></div>
-    <div class="acts"><button type="submit" class="btn primary">Guardar</button></div>
+    <div class="acts"><button type="button" class="btn" id="nCancel" hidden>Cancelar</button><button type="submit" class="btn primary">Guardar</button></div>
   </form>
 </dialog>
 
@@ -798,6 +868,18 @@ dialog::backdrop{background:rgba(10,11,12,.65)}
     <div class="acts">
       <button type="button" class="btn" data-act="closeDlg">Cancelar</button>
       <button type="submit" class="btn primary">Iniciar inspección</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgJZ">
+  <form class="dlg" id="zjForm">
+    <h2>Espacios de la reparación</h2>
+    <p id="zjInfo" class="muted"></p>
+    <div class="zpick" id="zjZones"></div>
+    <div class="acts">
+      <button type="button" class="btn" data-act="closeDlg">Cancelar</button>
+      <button type="submit" class="btn primary">Guardar espacios</button>
     </div>
   </form>
 </dialog>
@@ -886,6 +968,15 @@ const jobStarted=j=>!!j&&(!j.start||j.start<=dayKey(Date.now()));
 const isInsp=j=>!!(j&&j.kind==='insp');
 const inspOver=j=>isInsp(j)&&j.end<dayKey(Date.now());
 const jobForPlant=pid=>pid?jobs().find(j=>(j.plant||plantOfZone(j.z))===pid&&jobStarted(j)&&!inspOver(j)):null;
+// Una reparación puede abarcar toda el área (sin 'zones') o solo algunos espacios confinados.
+const jobZones=j=>j&&Array.isArray(j.zones)&&j.zones.length?j.zones:null;
+const jobCovers=(j,zid)=>{const zs=jobZones(j);return !zs||zs.includes(zid)};
+const jobPid=j=>j.plant||plantOfZone(j.z);
+const plantJobs=pid=>jobs().filter(j=>jobPid(j)===pid);
+const jobForZone=(pid,zid)=>{if(!pid)return null;const a=plantJobs(pid).filter(j=>jobStarted(j)&&!inspOver(j));return a.find(j=>jobZones(j)&&jobZones(j).includes(zid))||a.find(j=>!jobZones(j))||null};
+const jobSpaceNames=j=>{const zs=jobZones(j);return zs?zs.map(z=>(L.zones.get(z)||{}).name).filter(Boolean):null};
+// Espacio ya ocupado por otra reparación abierta (activa o programada) de la misma área
+const zoneTaken=(pid,zid,exceptId)=>plantJobs(pid).find(j=>j.id!==exceptId&&!isInsp(j)&&jobCovers(j,zid))||null;
 const crewOf=jid=>[...L.crew.values()].filter(c=>c.job===jid).sort((a,b)=>a.at-b.at);
 const visitLimit=v=>v.lim!=null?+v.lim||0:(+((L.workers.get(v.w)||{}).limitMin)||+((L.zones.get(v.z)||{}).limitMin)||0);
 const visitPlant=v=>v.p||plantOfZone(v.z);
@@ -896,9 +987,9 @@ const BP={apto:'Apto',noapto:'No apto',chequeo:'Requiere chequeo'};
 const bpBlocked=w=>!!(w&&w.bp==='noapto');
 const noAccess=w=>certExpired(w)||bpBlocked(w);
 const SPEC_COLORS={'refractario':'#C2410C','mecanico':'#1D4ED8','electrico':'#A16207','soldadura':'#B91C1C','instrumentacion':'#7C3AED','civil':'#57534E','pintura':'#BE185D','limpieza industrial':'#0E7490','seguridad (ehs)':'#15803D','supervision':'#1F2937','operacion':'#0F766E'};
-const specKey=n=>String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+const specKey=n=>{const k=String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();return k==='general'?'':k};
 function specColor(n){const k=specKey(n);if(!k)return '#6B7280';if(SPEC_COLORS[k])return SPEC_COLORS[k];let h=0;for(const ch of k)h=(h*31+ch.charCodeAt(0))>>>0;return ['#0369A1','#9333EA','#B45309','#047857','#BE123C','#4338CA'][h%6]}
-const specLabel=n=>String(n||'').trim()||'Sin especialidad';
+const specLabel=n=>{const t=String(n||'').trim();return !t||specKey(t)===''?'General':t};
 const specOf=v=>v.wSpec||((L.workers.get(v.w)||{}).spec)||'';
 const deptKey=v=>specKey(specOf(v))||'-';
 const hh=ms=>(ms/3600000).toLocaleString('es-MX',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -912,7 +1003,7 @@ const isMine=a=>watch==='all'||deptKey(a.v)===watch;
 const ADMINS=['tablets@refractariosmx.com'];
 const isAdmin=()=>{try{return !SYNC.user||ADMINS.includes(String(SYNC.user.email||'').toLowerCase())}catch(e){return true}};
 function applyRole(){document.body.classList.toggle('cap',!isAdmin())}
-const BLOCK=new Set(['editWorker','delWorker','editPlant','editSite','editZone','delSite','delPlant','delZone','delCrew','delJob','extendJob']);
+const BLOCK=new Set(['jobZones','editWorker','delWorker','editPlant','editSite','editZone','delSite','delPlant','delZone','delCrew','delJob','extendJob']);
 let askRes=null;
 function ask(title,msg,yes,no){return new Promise(res=>{askRes=res;$('#askT').textContent=title;$('#askM').innerHTML=msg;$('#askYes').textContent=yes||'Aceptar';$('#askNo').textContent=no||'Cancelar';$('#dlgAsk').showModal()})}
 const typeOf=v=>v.wType||((L.workers.get(v.w)||{}).type)||'';
@@ -936,7 +1027,7 @@ function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open('espacio
   r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('blocked'))})}
 function tx(cols,mode,fn){return new Promise((res,rej)=>{const t=idb.transaction(cols,mode);let out;try{out=fn(t)}catch(e){rej(e);return}
   t.oncomplete=()=>res(out);t.onerror=t.onabort=()=>rej(t.error||new Error('tx'))})}
-const myName=()=>{try{if(!SYNC.user)return '';const u=L.users.get(SYNC.user.uid);return (u&&u.name)||SYNC.user.email||''}catch(e){return ''}};
+const myName=()=>{try{if(!SYNC.user)return '';const u=L.users.get(SYNC.user.uid),d=u&&u.devices&&u.devices[devId()];return (d&&d.who)||(u&&u.name)||SYNC.user.email||''}catch(e){return ''}};
 async function put(col,id,data){const row={...data,id};
   if(col!=='users'){const me=myName();if(me){if(!L[col].has(id)){row.by=me;row.byDev=devLabel();try{row.byEmail=SYNC.user.email||''}catch(e){}}row.upBy=me}}
   try{if(idb)await tx(col,'readwrite',t=>t.objectStore(col).put(row))}catch(e){fail(e);throw e}
@@ -1021,13 +1112,14 @@ async function toggle(w,via){
   if(open){const r=await closeVisit(open,via);return {kind:'out',w,v:open,t:r.t,d:r.t-open.in,lim:visitLimit(open),rest:r.rest,restEnd:r.restEnd}}
   const z=L.zones.get(selZone),p=z&&L.plants.get(z.plant);
   if(!z||!p)return {kind:'err',title:'Elige el espacio',msg:'La clave de '+w.name+' es correcta. Toca primero la planta, el área y el espacio confinado donde va a entrar (pasos 1, 2 y 3) y vuelve a escanear.'};
-  if(!jobForPlant(p.id)){const fut=jobs().find(j=>(j.plant||plantOfZone(j.z))===p.id&&!jobStarted(j));
-    return {kind:'err',title:'Sin reparación activa',msg:'No hay una reparación activa en '+p.name+(fut?' (la reparación '+fut.name+' empieza el '+fmtDay(fut.start)+')':'')+'. Crea o inicia una en Reparaciones y vuelve a escanear el casco de '+w.name+'.'}}
+  if(!jobForZone(p.id,z.id)){const fut=jobs().find(j=>jobPid(j)===p.id&&!jobStarted(j)&&jobCovers(j,z.id)),other=jobForPlant(p.id);
+    if(other&&!fut)return {kind:'err',title:'Espacio sin reparación',msg:'El espacio '+z.name+' no está incluido en ninguna reparación activa de '+p.name+'. Las reparaciones de esa área son para otros espacios. En Reparaciones crea una para '+z.name+' (o agrégalo a una existente) y vuelve a escanear el casco de '+w.name+'.'};
+    return {kind:'err',title:'Sin reparación activa',msg:'No hay una reparación activa para '+z.name+' en '+p.name+(fut?' (la reparación '+fut.name+' empieza el '+fmtDay(fut.start)+')':'')+'. Crea o inicia una en Reparaciones y vuelve a escanear el casco de '+w.name+'.'}}
   if(certExpired(w))return {kind:'err',title:'Acceso bloqueado',msg:w.name+' tiene vencida su capacitación de espacios confinados (venció el '+w.cert+'). No puede entrar hasta renovarla y actualizar la fecha en Personal.'};
   if(bpBlocked(w))return {kind:'err',title:'Acceso bloqueado',msg:w.name+' está como NO APTO en su chequeo de presión arterial (carnet médico). No puede entrar hasta tener un chequeo apto y actualizarlo en Personal.'};
   const rest=activeRestOf(w.id);let restWarn='';
   if(rest){if(now<rest.restEnd)restWarn='Entró antes de terminar su descanso: le faltaban '+dur(rest.restEnd-now)+'.';await patch('visits',rest.id,{restDone:true})}
-  const st=L.sites.get(p.site),j=jobForPlant(p.id),lim=selReg,v={w:w.id,wName:w.name,wCo:w.company||'',wType:w.type||'',wSpec:w.spec||'',supName:supOf(w),s:p.site||'',sName:st?st.name:'',p:p.id,pName:p.name,z:z.id,zName:z.name,in:now,out:0,open:true,via,lim,job:j?j.id:'',jobName:j?j.name:''};
+  const st=L.sites.get(p.site),j=jobForZone(p.id,z.id),lim=selReg,v={w:w.id,wName:w.name,wCo:w.company||'',wType:w.type||'',wSpec:w.spec||'',supName:supOf(w),s:p.site||'',sName:st?st.name:'',p:p.id,pName:p.name,z:z.id,zName:z.name,in:now,out:0,open:true,via,lim,job:j?j.id:'',jobName:j?j.name:''};
   await put('visits',uid('v'),v);
   if(j)await addToJob(j,w);
   beep(true);
@@ -1147,12 +1239,12 @@ function personRow(v){
     </div>
   </details>`}
 document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details.pc'))return;if(d.open)openRows.add(d.dataset.vid);else openRows.delete(d.dataset.vid)},true);
-function areaCard(pid,vs){const p=L.plants.get(pid),j=jobForPlant(pid);
+function areaCard(pid,vs){const p=L.plants.get(pid),js=plantJobs(pid).filter(x=>jobStarted(x)&&!inspOver(x)),j=js[0];
   const bySpace=new Map();for(const v of vs){if(!bySpace.has(v.z))bySpace.set(v.z,[]);bySpace.get(v.z).push(v)}
   const freeSp=p?spacesOf(pid).filter(z=>!bySpace.has(z.id)).map(z=>z.name):[];
   return `<section class="area occ" style="--zc:${pColorOf(p)}">
     <header>${p?pTag(p):'<span class="tag">?</span>'}<div><h3>${esc(p?p.name:(vs[0].pName||'Área eliminada'))}</h3>${p&&p.loc?`<small>${esc(p.loc)}</small>`:''}</div><span class="cnt num">${vs.length}</span></header>
-    ${j?`<div class="jobline">Reparación: <b>${esc(j.name)}</b><span class="muted">${crewOf(j.id).length} activos</span></div>`:''}
+    ${js.map(j=>`<div class="jobline">Reparación: <b>${esc(j.name)}</b><span class="muted">${jobSpaceNames(j)?esc(jobSpaceNames(j).join(', '))+' · ':''}${crewOf(j.id).length} activos</span></div>`).join('')}
     ${[...bySpace.entries()].map(([zid,zv])=>{const z=L.zones.get(zid);return `<div class="space">${esc(z?z.name:zv[0].zName)}<span>${zv.length} adentro</span></div>${deptGroups(zv).map(g=>{const P=g.vs.filter(v=>typeOf(v)==='P').length;
       return `<div class="dept" style="--sc:${specColor(g.label)}">${esc(g.label)}<span>${g.vs.length} adentro (${P} P · ${g.vs.length-P} C)</span></div>${g.vs.map(personRow).join('')}`}).join('')}`}).join('')}
     ${freeSp.length?`<div class="free">Libres: ${esc(freeSp.join(', '))}</div>`:''}</section>`}
@@ -1169,7 +1261,7 @@ function renderBoard(){
     return `<details class="specgrp stgrp" data-d="${esc(k)}" style="--sc:${specColor(g.label)}" ${openK===k?'open':''} ${gs.length===1?'data-auto="1"':''}>
       <summary><b>${esc(g.label)}</b><span class="muted">${n} adentro (${P} P · ${n-P} C)${rs?' · '+rs+' en descanso':''} · toca para ver</span>
         ${exc?`<span class="pill over">${exc} excedido${exc>1?'s':''}</span>`:warn?`<span class="pill warn">${warn} cerca del límite</span>`:'<span class="pill in">En tiempo</span>'}</summary>
-      <div class="stbody">${[...byZ.values()].map(zv=>{const v0=zv[0],p=L.plants.get(visitPlant(v0)),z=L.zones.get(v0.z),st=p&&L.sites.get(p.site),j=p&&jobForPlant(p.id);
+      <div class="stbody">${[...byZ.values()].map(zv=>{const v0=zv[0],p=L.plants.get(visitPlant(v0)),z=L.zones.get(v0.z),st=p&&L.sites.get(p.site),j=p&&jobForZone(p.id,v0.z);
         return `<section class="zcard" style="--zc:${pColorOf(p)}"><header>${p?pTag(p):''}<div><b>${esc(z?z.name:v0.zName)}</b><small>${esc([st&&st.name,p?p.name:v0.pName].filter(Boolean).join(' › '))}${j?' · '+esc(j.name):''}</small></div><span class="cnt num">${zv.length}</span></header>${zv.map(personRow).join('')}</section>`}).join('')}</div>
     </details>`}).join('');
 }
@@ -1189,6 +1281,9 @@ function renderRests(){
       <div class="left num">${done?'LISTO PARA ENTRAR':dur(v.restEnd-now)}</div>
       <div class="foot"><button type="button" class="btn small" data-act="restEnd" data-id="${esc(v.id)}" data-confirm>Quitar de descanso</button></div></div>`}).join('');
 }
+let winForce=null;
+document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('#v-escanear details.win')||!byUser())return;
+  if(d.open){winForce=d.id;document.querySelectorAll('#v-escanear details.win').forEach(o=>{if(o!==d&&o.open)o.open=false})}else if(winForce===d.id)winForce=''},true);
 function renderScanSetup(){
   const ss=sites(),ov=openVisits();
   if(!L.sites.has(selSite)){const p=L.plants.get(selPlant);selSite=p&&p.site||(ss.length===1?ss[0].id:'')}
@@ -1200,6 +1295,14 @@ function renderScanSetup(){
     return `<button type="button" class="chip" data-act="pickSite" data-id="${esc(x.id)}" aria-pressed="${x.id===selSite}">${esc(x.name)}${n?`<small>${n} adentro</small>`:''}</button>`}).join('')
     :'<div class="empty">No hay plantas. Agrégalas en la pestaña <b>Plantas</b>.</div>';
   $('#areaStep').hidden=!selSite;
+  {const x=L.sites.get(selSite),p0=L.plants.get(selPlant),z0=L.zones.get(selZone);
+   const sv=(t,ok)=>ok?'<b>'+esc(t)+'</b>':'<em>'+esc(t)+'</em>';
+   $('#wSiteV').innerHTML=sv(x?x.name:'Elige la planta',!!x);
+   $('#wAreaV').innerHTML=sv(p0?p0.code+' · '+p0.name:'Elige el área',!!p0);
+   $('#wSpaceV').innerHTML=sv(z0?z0.name:'Elige el espacio',!!z0);
+   $('#wTimeV').innerHTML='<b>'+(selReg?selReg+' min':'Sin límite')+(selReg===2||selReg===5?' (P)':'')+'</b><small> · descanso '+(selRest?selRest+' min':'sin límite')+'</small>';
+   const auto=!x?'wSite':!p0?'areaStep':!z0?'spaceStep':'',want=winForce!=null?winForce:auto;
+   for(const id of ['wSite','areaStep','spaceStep','wTime']){const d=$('#'+id);d.classList.toggle('done',id==='wSite'?!!x:id==='areaStep'?!!p0:id==='spaceStep'?!!z0:true);if(d.open!==(want===id))d.open=want===id}}
   $('#plantTiles').innerHTML=ps.length?ps.map(p=>{const n=spacesOf(p.id).length,inside=ov.filter(v=>visitPlant(v)===p.id).length;
     return `<button type="button" class="tile" style="--zc:${pColorOf(p)}" data-act="pickPlant" data-id="${esc(p.id)}" aria-pressed="${p.id===selPlant}">
       ${pTag(p)}<span><b>${esc(p.name)}</b><small>${n} ${n===1?'espacio':'espacios'}${inside?' · '+inside+' adentro':''}</small></span></button>`}).join('')
@@ -1208,14 +1311,15 @@ function renderScanSetup(){
   $('#spaceChips').innerHTML=sp.length?sp.map(z=>{const n=ov.filter(v=>v.z===z.id).length;
     return `<button type="button" class="chip" data-act="pickZone" data-id="${esc(z.id)}" aria-pressed="${z.id===selZone}">${esc(z.name)}${n?`<small>${n} adentro</small>`:''}</button>`}).join('')
     :'<div class="muted">Esta área no tiene espacios confinados. Agrégalos en <b>Plantas</b>.</div>';
-  const p=L.plants.get(selPlant),j=p&&jobForPlant(p.id);
+  const p=L.plants.get(selPlant),j=p&&(selZone?jobForZone(p.id,selZone):jobForPlant(p.id));
   $('#jobNote').classList.toggle('warn',!!p&&!j);
-  $('#jobNote').innerHTML=!p?'':j?`Las entradas en <b>${esc(p.name)}</b> se suman a la reparación <b>${esc(j.name)}</b>.`
-    :`⚠ <b>${esc(p.name)}</b> no tiene reparación activa: <b>no se pueden registrar entradas</b>.<div class="acts2"><button type="button" class="btn small" data-act="newJob">Crear reparación</button><button type="button" class="btn small primary" data-act="newInsp">🔍 Inspección rápida</button></div>`;
-  $('#regChips').innerHTML=REGS.map(([m,t])=>`<button type="button" class="chip" data-act="pickReg" data-m="${m}" aria-pressed="${selReg===m}">${t}</button>`).join('');
+  const zz=L.zones.get(selZone),wh=zz?esc(zz.name)+' ('+esc(p?p.name:'')+')':esc(p?p.name:'');
+  $('#jobNote').innerHTML=!p?'':j?`Las entradas en <b>${wh}</b> se suman a la reparación <b>${esc(j.name)}</b>.`
+    :`⚠ <b>${wh}</b> no tiene reparación activa: <b>no se pueden registrar entradas</b>.<div class="acts2"><button type="button" class="btn small" data-act="newJob">Crear reparación</button><button type="button" class="btn small primary" data-act="newInsp">🔍 Inspección rápida</button></div>`;
+  $('#regChips').innerHTML=REGS.map(([m,t])=>{const r=PAIR[m];return `<button type="button" class="regcard" data-act="pickReg" data-m="${m}" aria-pressed="${selReg===m}"><b class="num">${m||'∞'}</b><span>${m?'min adentro'+(m===2?' (P)':''):'sin límite'}</span><small>${m?'descanso '+r+' min':'descanso libre'}</small></button>`}).join('');
   $('#restChips').innerHTML=RESTS.map(([m,t])=>`<button type="button" class="chip" data-act="pickRest" data-m="${m}" aria-pressed="${selRest===m}">${t}</button>`).join('');
 }
-function memberStatus(wid,pid){const v=openVisits().find(o=>o.w===wid);if(v)return visitPlant(v)===pid?['in','Adentro aquí · '+v.zName]:['warn','Trabajando en otra área · '+placeText(v)];
+function memberStatus(wid,pid,j){const v=openVisits().find(o=>o.w===wid);if(v)return visitPlant(v)===pid&&(!j||jobCovers(j,v.z))?['in','Adentro aquí · '+v.zName]:visitPlant(v)===pid?['warn','En otro espacio de esta área · '+v.zName]:['warn','Trabajando en otra área · '+placeText(v)];
   return activeRestOf(wid)?['rest','En descanso']:['','Afuera']}
 function jobDates(j){const st=j.start||(j.createdAt?dayKey(j.createdAt):'');return `${st?fmtDay(st):'—'} → ${j.end?fmtDay(j.end):'sin fecha de terminación'}`}
 function jobPill(j){if(isInsp(j)&&j.status!=='closed')return '<span class="pill insp">INSPECCIÓN</span>'+(j.authName?'<span class="muted">Autorizó: '+esc(j.authName)+'</span>':'');if(j.status==='closed')return '<span class="pill">Cerrada</span>';
@@ -1228,46 +1332,74 @@ const crewOpen=new Set();
 function crewGroups(j,cr,pid){const m=new Map();
   for(const c of cr){const w=L.workers.get(c.w)||{name:c.name};const k=specKey(w.spec)||'-';if(!m.has(k))m.set(k,{label:specLabel(w.spec),cs:[]});m.get(k).cs.push({c,w})}
   return [...m.entries()].sort((a,b)=>a[1].label.localeCompare(b[1].label,'es')).map(([k,g])=>{
-    const st=g.cs.map(x=>memberStatus(x.c.w,pid)[0]),nin=st.filter(x=>x==='in').length,nr=st.filter(x=>x==='rest').length,P=g.cs.filter(x=>x.w.type==='P').length,gid=j.id+'|'+k;
+    const st=g.cs.map(x=>memberStatus(x.c.w,pid,j)[0]),nin=st.filter(x=>x==='in').length,nr=st.filter(x=>x==='rest').length,P=g.cs.filter(x=>x.w.type==='P').length,gid=j.id+'|'+k;
     return `<details class="cgrp" data-g="${esc(gid)}" style="--sc:${specColor(g.label)}" ${crewOpen.has(gid)?'open':''}><summary><b>${esc(g.label)}</b><span>${g.cs.length} ${g.cs.length===1?'persona':'personas'} (${P} P · ${g.cs.length-P} C)${nin?' · <b style="color:var(--safe)">'+nin+' adentro</b>':''}${nr?' · '+nr+' en descanso':''} · toca para ver</span></summary>
-      <div class="crew">${g.cs.map(({c,w})=>{const [cls,t]=memberStatus(c.w,pid);
+      <div class="crew">${g.cs.map(({c,w})=>{const [cls,t]=memberStatus(c.w,pid,j);
         return `<div class="mem">${avatar(w,'s')}<div><b>${esc(w.name||c.name)}</b><span class="pill ${cls}">${esc(t)}</span></div>
           <button type="button" class="btn small x" data-act="delCrew" data-id="${esc(c.id)}" data-confirm>Quitar</button></div>`}).join('')}</div></details>`}).join('')}
 document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details.cgrp'))return;if(d.open)crewOpen.add(d.dataset.g);else crewOpen.delete(d.dataset.g)},true);
+const jgClosed=new Set();
+document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details.jgroup'))return;if(d.open)jgClosed.delete(d.dataset.p);else jgClosed.add(d.dataset.p)},true);
 function renderJobs(){
   autoCloseInsp();const js=jobs(),cl=closedJobs(),el=$('#jobs');
   let h='';
   if(!js.length)h=`<div class="empty panel" style="grid-column:1/-1">${ready?'No hay reparaciones activas. Toca <b>Nueva reparación</b>, elige el área y sus fechas; todos los que escaneen su entrada en esa área quedarán registrados en ella.':'Cargando…'}</div>`;
-  h+=js.map(j=>{const pid=j.plant||plantOfZone(j.z),p=L.plants.get(pid),cr=crewOf(j.id),sp=p?spacesOf(pid).map(z=>z.name):[],x=jobExpired(j);
+  const jobCard=(j,sub)=>{const pid=j.plant||plantOfZone(j.z),p=L.plants.get(pid),cr=crewOf(j.id),jz=jobSpaceNames(j),sp=jz||(p?spacesOf(pid).map(z=>z.name):[]),x=jobExpired(j);
     return `<section class="job ${x?'expired':''}" style="--zc:${pColorOf(p)}">
-      <div><h3>${esc(j.name)}</h3><div class="muted">${jobPlace(j)}</div>
+      <div><h3>${esc(j.name)}</h3>${sub?'':`<div class="muted">${jobPlace(j)}</div>`}
         <div class="jobdates"><span class="num">${jobDates(j)}</span>${jobPill(j)}</div>
-        ${sp.length?`<div class="muted" style="font-size:.9rem">Espacios: ${esc(sp.join(', '))}</div>`:''}</div>
+        ${sp.length?`<div class="jspaces">${jz?'':'<span class="jsall">Toda el área</span>'}${sp.map(n=>`<span>${esc(n)}</span>`).join('')}</div>`:''}</div>
       ${x?'<div class="alert" style="background:var(--danger-soft);color:var(--danger)">Esta reparación ya venció. Extiéndela si sigue el trabajo o ciérrala para enviar su bitácora.</div>':''}
-      <div class="label">${cr.length} ${cr.length===1?'persona registrada':'personas registradas'} en esta reparación${(()=>{const n=cr.filter(c=>openVisits().some(v=>v.w===c.w&&visitPlant(v)===pid)).length;return n?' · '+n+' adentro aquí ahora':''})()}</div>
+      <div class="label">${cr.length} ${cr.length===1?'persona registrada':'personas registradas'} en esta reparación${(()=>{const n=cr.filter(c=>openVisits().some(v=>v.w===c.w&&visitPlant(v)===pid&&jobCovers(j,v.z))).length;return n?' · '+n+' adentro aquí ahora':''})()}</div>
       ${jobStarted(j)?'':'<p class="muted">Aún no empieza: las entradas en esta área no se suman hasta la fecha de inicio.</p>'}
       ${cr.length?crewGroups(j,cr,pid):'<p class="muted">Aún nadie. Se agregan solos al escanear su entrada en esta área.</p>'}
       <div class="tools"><button type="button" class="btn ${x?'primary':''}" data-act="extendJob" data-id="${esc(j.id)}">${j.end?'Extender o cambiar fechas':'Poner fechas'}</button>
+        ${isInsp(j)?'':`<button type="button" class="btn" data-act="jobZones" data-id="${esc(j.id)}">Espacios</button>`}
         <button type="button" class="btn danger" data-act="closeJob" data-id="${esc(j.id)}">Cerrar y enviar bitácora</button></div>
-    </section>`}).join('');
+    </section>`};
+  // Agrupar por área: si un área tiene 2 o más reparaciones, van juntas en una sola tarjeta
+  const byP=new Map();for(const j of js){const k=j.plant||plantOfZone(j.z)||'-';if(!byP.has(k))byP.set(k,[]);byP.get(k).push(j)}
+  h+=[...byP.entries()].map(([pid,g])=>{if(g.length===1)return jobCard(g[0],false);
+    const p=L.plants.get(pid),st=p&&L.sites.get(p.site),nin=openVisits().filter(v=>visitPlant(v)===pid).length,nx=g.filter(jobExpired).length;
+    return `<details class="jgroup" data-p="${esc(pid)}" style="--zc:${pColorOf(p)}" ${jgClosed.has(pid)?'':'open'}><summary>${p?pTag(p):''}<div><b>${esc(p?p.name:(g[0].pName||'Área'))}</b><small>${esc(st?st.name:'')}${st?' · ':''}${g.length} reparaciones en esta área${nin?' · '+nin+' adentro':''}</small></div>${nx?`<span class="pill over">${nx} vencida${nx>1?'s':''}</span>`:''}<span class="chev">▸</span></summary>
+      <div class="jgbody">${g.map(j=>jobCard(j,true)).join('')}</div></details>`}).join('');
   if(cl.length)h+=`<div class="sitehead" style="margin-top:12px">Reparaciones cerradas</div>`+cl.map(j=>`<section class="job closed">
       <div><h3>${esc(j.name)}</h3><div class="muted">${jobPlace(j)}</div><div class="jobdates"><span class="num">${jobDates(j)}</span>${jobPill(j)}<span class="muted">Cerrada el ${fmtD(j.closedAt||Date.now())}</span></div></div>
       <div class="tools"><button type="button" class="btn small" data-act="sendJobLog" data-id="${esc(j.id)}">Enviar bitácora</button>
         <button type="button" class="btn small danger" data-act="delJob" data-id="${esc(j.id)}" data-confirm>Quitar de la lista</button></div></section>`).join('');
   el.innerHTML=h;
 }
-let pfType='all',pfSpec='all',pfQ='',pfOpen='';
-function workerCard(w,ov){const v=ov.find(o=>o.w===w.id),r=!v&&activeRestOf(w.id),x=noAccess(w);
-  return `<button type="button" class="card wk ${x?'blocked':''}" data-act="openWorker" data-id="${esc(w.id)}">${avatar(w)}
-    <span><b>${esc(w.name)}</b><small>${esc([w.role||'Sin puesto',w.id].join(' · '))}</small>${w.isSup?'<small><b>Supervisor</b></small>':supOf(w)?`<small>Sup. ${esc(supOf(w))}</small>`:''}
+let pfType='all',pfSpec='all',pfSite='all',pfQ='',pfOpen='';
+const SITE_COLORS=['#0EA5E9','#84CC16','#EC4899','#14B8A6','#F97316','#A855F7','#EAB308','#64748B'];
+const siteColor=sid=>{const ss=sites().map(x=>x.id),i=ss.indexOf(sid);return i<0?'#94A3B8':SITE_COLORS[i%SITE_COLORS.length]};
+const wSiteOf=w=>w&&w.site&&L.sites.has(w.site)?w.site:'';
+function workerCard(w,ov){const v=ov.find(o=>o.w===w.id),r=!v&&activeRestOf(w.id),x=noAccess(w),ws=wSiteOf(w);
+  return `<button type="button" class="card wk ${x?'blocked':''} ${ws?'site':''}" ${ws?`style="--wc:${siteColor(ws)}"`:''} data-act="openWorker" data-id="${esc(w.id)}">${avatar(w)}
+    <span><b>${esc(w.name)}</b><small>${esc([w.role||'Sin puesto',w.id].join(' · '))}</small>${ws?`<small class="wsite">${esc(L.sites.get(ws).name)}</small>`:''}${w.isSup?'<small><b>Supervisor</b></small>':supOf(w)?`<small>Sup. ${esc(supOf(w))}</small>`:''}
     ${x?'<span class="pill over">Sin acceso · '+(certExpired(w)?'capacitación vencida':'no apto (presión)')+'</span>':`<span class="pill ${v?'in':r?'rest':''}">${v?'Adentro · '+esc(placeText(v)):r?'En descanso':'Afuera'}</span>`}</span>${typeBadge(w.type)}</button>`}
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='pfSiteSel'){pfSite=e.target.value;renderCards()}});
+const bySite=ws=>[...ws].sort((a,b)=>{const x=wSiteOf(a),y=wSiteOf(b);return (x?0:1)-(y?0:1)||String((L.sites.get(x)||{}).name||'').localeCompare(String((L.sites.get(y)||{}).name||''),'es')||a.name.localeCompare(b.name,'es')});
+// Dentro de una especialidad: si hay personas de 2 o más plantas, una ventanita por planta (una abierta a la vez)
+const siteOpenG=new Map();
+function siteSplit(gid,ws,ov){const m=new Map();for(const w of bySite(ws)){const k=wSiteOf(w)||'-';if(!m.has(k))m.set(k,[]);m.get(k).push(w)}
+  if(m.size<2)return `<div class="cards">${ws.map(w=>workerCard(w,ov)).join('')}</div>`;
+  return `<div class="sgrps">${[...m.entries()].map(([k,list])=>{const nin=list.filter(w=>ov.some(o=>o.w===w.id)).length;
+    return `<details class="sgrp" data-g="${esc(gid)}" data-s="${esc(k)}" ${k!=='-'?`style="--wc:${siteColor(k)}"`:''} ${siteOpenG.get(gid)===k?'open':''}><summary><span class="sdot2"></span><b>${esc(k==='-'?'Sin planta asignada':L.sites.get(k).name)}</b><span class="muted">${list.length} ${list.length===1?'persona':'personas'}${nin?' · '+nin+' adentro':''}</span><span class="chev">▸</span></summary>
+      <div class="cards">${list.map(w=>workerCard(w,ov)).join('')}</div></details>`}).join('')}</div>`}
+document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details.sgrp')||!byUser())return;const g=d.dataset.g;
+  if(d.open){siteOpenG.set(g,d.dataset.s);document.querySelectorAll('details.sgrp').forEach(o=>{if(o!==d&&o.dataset.g===g&&o.open)o.open=false})}else if(siteOpenG.get(g)===d.dataset.s)siteOpenG.delete(g)},true);
+function siteBadges(ws){const m=new Map();for(const w of ws){const k=wSiteOf(w);if(!k)continue;m.set(k,(m.get(k)||0)+1)}if(!m.size)return '';
+  return `<span class="sbadges">${[...m.entries()].sort((a,b)=>String(L.sites.get(a[0]).name).localeCompare(String(L.sites.get(b[0]).name),'es')).map(([k,n])=>`<span class="sb" style="--wc:${siteColor(k)}">${esc(L.sites.get(k).name)} · ${n}</span>`).join('')}</span>`}
 function renderCards(){
   const all=workers(),ov=openVisits(),el=$('#cards');
   $('#coList').innerHTML=[...new Set(all.filter(w=>w.type==='C').map(w=>String(w.company||'').trim()).filter(Boolean))].sort().map(n=>`<option value="${esc(n)}"></option>`).join('');
   const tk=w=>w.type==='P'||w.type==='C'?w.type:'x';
   const cnt=t=>all.filter(w=>t==='all'||tk(w)===t).length;
   $('#pfType').innerHTML=[['all','Todos'],['P','P · Propio'],['C','C · Contratistas'],['x','Sin clasificar']].filter(([t])=>t!=='x'||cnt('x')).map(([t,l])=>`<button type="button" class="chip" data-act="pfType" data-t="${t}" aria-pressed="${pfType===t}">${l}<small>${cnt(t)}</small></button>`).join('');
-  const inType=all.filter(w=>pfType==='all'||tk(w)===pfType);
+  const sk=w=>w.site&&L.sites.has(w.site)?w.site:'-',sIds=[...new Set(all.map(sk))];
+  if(pfSite!=='all'&&!sIds.includes(pfSite))pfSite='all';
+  $('#pfSite').innerHTML=sIds.length>1||sIds[0]!=='-'?`<label class="selchip ${pfSite!=='all'?'on':''}" ${pfSite!=='all'&&pfSite!=='-'?`style="--wc:${siteColor(pfSite)}"`:''}><span>Planta</span><select id="pfSiteSel" aria-label="Filtrar por planta"><option value="all">Todas (${all.length})</option>${sIds.sort((a,b)=>(a==='-'?1:0)-(b==='-'?1:0)||String((L.sites.get(a)||{}).name).localeCompare(String((L.sites.get(b)||{}).name),'es')).map(k=>`<option value="${esc(k)}" ${pfSite===k?'selected':''}>${esc(k==='-'?'Sin planta':L.sites.get(k).name)} (${all.filter(w=>sk(w)===k).length})</option>`).join('')}</select><span class="caret">▾</span></label>`:'';
+  const inType=all.filter(w=>(pfType==='all'||tk(w)===pfType)&&(pfSite==='all'||sk(w)===pfSite));
   const specs=[...new Map(inType.map(w=>[specKey(w.spec),specLabel(w.spec)])).entries()].sort((a,b)=>(a[0]?0:1)-(b[0]?0:1)||a[1].localeCompare(b[1],'es'));
   if(pfSpec!=='all'&&!specs.some(([k])=>k===pfSpec))pfSpec='all';
   $('#pfSpec').innerHTML=specs.length>1?`<button type="button" class="chip" data-act="pfSpec" data-k="all" aria-pressed="${pfSpec==='all'}">Todas las especialidades</button>`+specs.map(([k,l])=>`<button type="button" class="chip" data-act="pfSpec" data-k="${esc(k)}" aria-pressed="${pfSpec===k}"><span class="sdot" style="--sc:${specColor(l)}"></span>${esc(l)}<small>${inType.filter(w=>specKey(w.spec)===k).length}</small></button>`).join(''):'';
@@ -1285,16 +1417,16 @@ function renderCards(){
       ${sg.map(([k,sp])=>{const col=specColor(sp.label);
         let body;
         if(g.t==='C'){const byCo=new Map();for(const w of sp.ws){const n=String(w.company||'').trim()||'Sin nombre de contratista';if(!byCo.has(n))byCo.set(n,[]);byCo.get(n).push(w)}
-          body=[...byCo.entries()].sort((a,b)=>a[0].localeCompare(b[0],'es')).map(([co,cw])=>`<div class="cosub"><span>${esc(co)} · ${cw.length}</span><button type="button" class="btn small" data-act="printLabels" data-t="C" data-k="${esc(k)}" data-co="${esc(co)}">Imprimir etiquetas</button></div><div class="cards">${cw.map(w=>workerCard(w,ov)).join('')}</div>`).join('')}
-        else body=`<div class="cards">${sp.ws.map(w=>workerCard(w,ov)).join('')}</div>`;
-        const gid=g.t+'|'+k;return `<details class="specgrp" data-g="${esc(gid)}" style="--sc:${col}" ${openAll||pfOpen===gid||(pfSpec!=='all'&&sg.length===1&&groups.length===1)?'open':''}><summary><b>${esc(sp.label)}</b><span class="muted">${sp.ws.length} ${sp.ws.length===1?'persona':'personas'}${(()=>{const n=sp.ws.filter(w=>ov.some(o=>o.w===w.id)).length,x=sp.ws.filter(noAccess).length;return (n?' · '+n+' adentro':'')+(x?' · '+x+' sin acceso':'')})()} · toca para ver</span>${g.t!=='C'?`<button type="button" class="btn small" data-act="printLabels" data-t="${g.t}" data-k="${esc(k)}">Imprimir etiquetas</button>`:''}</summary><div class="specbody">${body}</div></details>`}).join('')}
+          body=[...byCo.entries()].sort((a,b)=>a[0].localeCompare(b[0],'es')).map(([co,cw])=>`<div class="cosub"><span>${esc(co)} · ${cw.length}</span><button type="button" class="btn small" data-act="printLabels" data-t="C" data-k="${esc(k)}" data-co="${esc(co)}">Imprimir etiquetas</button></div><div class="cards">${bySite(cw).map(w=>workerCard(w,ov)).join('')}</div>`).join('')}
+        else body=siteSplit(g.t+'|'+k,sp.ws,ov);
+        const gid=g.t+'|'+k;return `<details class="specgrp" data-g="${esc(gid)}" style="--sc:${col}" ${openAll||pfOpen===gid||(pfSpec!=='all'&&sg.length===1&&groups.length===1)?'open':''}><summary><b>${esc(sp.label)}</b><span class="muted">${sp.ws.length} ${sp.ws.length===1?'persona':'personas'}${(()=>{const n=sp.ws.filter(w=>ov.some(o=>o.w===w.id)).length,x=sp.ws.filter(noAccess).length;return (n?' · '+n+' adentro':'')+(x?' · '+x+' sin acceso':'')})()} · toca para ver</span>${siteBadges(sp.ws)}${g.t!=='C'?`<button type="button" class="btn small" data-act="printLabels" data-t="${g.t}" data-k="${esc(k)}">Imprimir etiquetas</button>`:''}</summary><div class="specbody">${body}</div></details>`}).join('')}
       </section>`}).join('');
 }
 let plOpen='';
-function areaBox(p,ov){const sp=spacesOf(p.id),n=ov.filter(v=>visitPlant(v)===p.id).length,j=jobForPlant(p.id);
+function areaBox(p,ov){const sp=spacesOf(p.id),n=ov.filter(v=>visitPlant(v)===p.id).length,pj=plantJobs(p.id),j=pj.length?{name:pj.map(x=>x.name).join(', ')}:null;
   const cnt=sp.length+' '+(sp.length===1?'espacio':'espacios');
   return `<details class="plant" data-p="${esc(p.id)}" style="--zc:${pColorOf(p)}" ${plOpen===p.id?'open':''}>
-      <summary>${pTag(p)}<div><b>${esc(p.name)}</b><small>${esc(p.loc||'')}${p.loc?' · ':''}${cnt}${j?' · Reparación: '+esc(j.name):''}</small></div>
+      <summary>${pTag(p)}<div><b>${esc(p.name)}</b><small>${esc(p.loc||'')}${p.loc?' · ':''}${cnt}${j?' · '+(pj.length>1?'Reparaciones: ':'Reparación: ')+esc(j.name):''}</small></div>
         <span class="pill ${n?'in':''}">${n?n+' adentro':'Libre'}</span><span class="chev">▸</span></summary>
       <div class="plbody"><div class="pltools"><button type="button" class="btn small" data-act="editPlant" data-id="${esc(p.id)}">Editar área</button></div>
       <div class="splist">${sp.length?sp.map(z=>{const k=ov.filter(v=>v.z===z.id).length;return `<button type="button" class="sprow" data-act="editZone" data-id="${esc(z.id)}"><span>${esc(z.name)}</span><span class="pill ${k?'in':''}">${k?k+' adentro':'Libre'}</span></button>`}).join('')
@@ -1330,20 +1462,20 @@ const devOn=(d,now)=>now-(d.last||0)<ACTIVE_MS&&!(d.off&&d.off>=(d.last||0));
 function userDevs(u){const a=L.approvals.get(u.id),h=a&&a.d||{};return Object.entries(u.devices||{}).filter(([id])=>h[id]!=='x').map(([id,d])=>({id,...d})).sort((a,b)=>(b.last||0)-(a.last||0))}
 let uOpen=new Set(['g0']);const uo=k=>uOpen.has(k)?'open':'';
 function renderUsers(){const el=$('#usersPanel');if(!el)return;const show=isAdmin()&&L.users.size>0&&logMode==='users';el.hidden=!show;if(!show)return;
-  const cnt=new Map();for(const c of COLS)if(c!=='users')for(const r of L[c].values()){if(r.by)cnt.set(r.by,(cnt.get(r.by)||0)+1);if(r.outBy&&r.outBy!==r.by)cnt.set(r.outBy,(cnt.get(r.outBy)||0)+1)}
+  const cnt=new Map(),devCnt=new Map();for(const c of COLS)if(c!=='users')for(const r of L[c].values()){if(r.by)cnt.set(r.by,(cnt.get(r.by)||0)+1);if(r.outBy&&r.outBy!==r.by)cnt.set(r.outBy,(cnt.get(r.outBy)||0)+1);if(r.byDev)devCnt.set(r.byDev,(devCnt.get(r.byDev)||0)+1);if(r.outDev&&r.outDev!==r.byDev)devCnt.set(r.outDev,(devCnt.get(r.outDev)||0)+1)}
   const now=Date.now(),us=[...L.users.values()].sort((a,b)=>(b.lastSeen||0)-(a.lastSeen||0)),isA=u=>ADMINS.includes(String(u.email||'').toLowerCase()),ous=us.filter(u=>!isA(u)),aus=us.filter(isA);
   el.innerHTML=`<h3>Quién usa la app</h3>
     ${(()=>{const pend=[];for(const u of us){if(ADMINS.includes(String(u.email||'').toLowerCase()))continue;const a=L.approvals.get(u.id);for(const d of userDevs(u))if(!(a&&a.d&&a.d[d.id]))pend.push({u,d})}
-      return pend.length?`<div class="pendbar"><h4>${pend.length} ${pend.length===1?'dispositivo esperando':'dispositivos esperando'} autorización</h4>${pend.map(({u,d})=>`<div class="prow2"><div class="who"><b>${esc(u.name||u.email)}</b> · ${esc(d.name||d.id)}<br><small class="muted">${esc(u.email||'')} · pidió acceso ${fmtD(d.first)} ${fmtHM(d.first)}</small></div>
+      return pend.length?`<div class="pendbar"><h4>${pend.length} ${pend.length===1?'dispositivo esperando':'dispositivos esperando'} autorización</h4>${pend.map(({u,d})=>`<div class="prow2"><div class="who"><b>${esc(d.who||'(sin nombre aún)')}</b> · ${esc(d.name||d.id)}<br><small class="muted">${esc(u.email||'')} · pidió acceso ${fmtD(d.first)} ${fmtHM(d.first)}</small></div>
         <button type="button" class="btn small primary" data-act="devSet" data-uid="${esc(u.id)}" data-dev="${esc(d.id)}" data-st="ok">Autorizar</button><button type="button" class="btn small danger" data-act="devSet" data-uid="${esc(u.id)}" data-dev="${esc(d.id)}" data-st="no">Rechazar</button></div>`).join('')}</div>`:''})()}
     ${[ous,aus].map((grp,gi)=>{const nOn=grp.reduce((a,u)=>a+userDevs(u).filter(d=>devOn(d,now)).length,0),nW=grp.filter(u=>userDevs(u).filter(d=>devOn(d,now)).length>1).length;
       return `<details class="specgrp ugrp" data-uk="g${gi}" style="--sc:${gi?'#475569':'#FFC400'}" ${uo('g'+gi)}><summary><b>${gi?'Admin':'Invitados'}</b><span class="muted">${gi?'Cuenta principal · ':grp.length+' '+(grp.length===1?'cuenta':'cuentas')+' · '}${nOn} ${nOn===1?'dispositivo':'dispositivos'} en uso ahora · toca para ${gi?'revisar':'ver'}</span>${nW?`<span class="pill over">${gi?'En varios dispositivos a la vez':nW+' en varios a la vez'}</span>`:''}</summary><div class="ugbody">`
       +(!grp.length?'<p class="muted">Todavía ningún invitado ha abierto la app.</p>':`<div class="ulist">${grp.map(u=>{const ds=userDevs(u),act=ds.filter(d=>devOn(d,now)),adm=ADMINS.includes(String(u.email||'').toLowerCase());
       return `<details class="ucard ${act.length>1?'warn':''}" data-uk="u:${esc(u.id)}" ${uo('u:'+u.id)}><summary>
-        <div><b>${esc(u.name||'(sin nombre)')}</b><small>${esc(u.email||'')} · ${adm?'Administrador':'Capturista'} · ${cnt.get(u.name)||0} registros</small></div>
+        <div><b>${esc(u.email||u.name||'(sin correo)')}</b><small>${adm?'Administrador':'Capturista'} · ${(()=>{const ws=[...new Set(ds.map(d=>d.who).filter(Boolean))];return ws.length?esc(ws.join(', ')):'sin nombres aún'})()}</small></div>
         <span class="pill ${act.length>1?'over':ds.length>1?'warn':''}">${act.length>1?act.length+' en uso a la vez':ds.length+' '+(ds.length===1?'dispositivo':'dispositivos')}</span></summary>
-        <div class="udevs">${ds.length?ds.map(d=>{const on=devOn(d,now),me=d.id===devId()&&u.id===SYNC.user.uid;return `<div class="udev"><span class="dot ${on?'on':''}"></span><b>${esc(d.name||d.id)}</b>${(()=>{if(adm)return '<span class="dst ok">Administrador</span>';const a=L.approvals.get(u.id),st=a&&a.d&&a.d[d.id];return st==='ok'?'<span class="dst ok">Autorizado</span>':st==='no'?'<span class="dst no">Bloqueado</span>':'<span class="dst pend">Pendiente</span>'})()}<span class="muted">${on?'<b style="color:var(--safe)">En uso ahora</b>':'Último uso '+fmtD(d.last)+' '+fmtHM(d.last)} · desde ${fmtD(d.first)}</span>
-        ${adm?'':(()=>{const a=L.approvals.get(u.id),st=a&&a.d&&a.d[d.id];return st==='ok'?`<button type="button" class="btn small danger" data-act="devSet" data-uid="${esc(u.id)}" data-dev="${esc(d.id)}" data-st="no">Bloquear</button>`:`<button type="button" class="btn small primary" data-act="devSet" data-uid="${esc(u.id)}" data-dev="${esc(d.id)}" data-st="ok">Autorizar</button>${st==='no'?'':`<button type="button" class="btn small danger" data-act="devSet" data-uid="${esc(u.id)}" data-dev="${esc(d.id)}" data-st="no">Rechazar</button>`}`})()}${on||me?'':`<button type="button" class="btn small" data-act="devDel" data-uid="${esc(u.id)}" data-dev="${esc(d.id)}">Quitar de la lista</button>`}</div>`}).join(''):'<p class="muted">Sin dispositivos registrados todavía.</p>'}</div></details>`}).join('')}</div>`)+'</div></details>'}).join('')}`}
+        <div class="udevs">${ds.length?ds.map(d=>{const on=devOn(d,now),me=d.id===devId()&&u.id===SYNC.user.uid;const dn=devCnt.get(d.name)||0;return `<div class="udev"><span class="dot ${on?'on':''}"></span><span class="uwho"><b>${esc(d.who||'Sin nombre')}</b><small>${esc(d.name||d.id)} · ${dn} ${dn===1?'registro':'registros'}</small></span>${(()=>{if(adm)return '<span class="dst ok">Administrador</span>';const a=L.approvals.get(u.id),st=a&&a.d&&a.d[d.id];return st==='ok'?'<span class="dst ok">Autorizado</span>':st==='no'?'<span class="dst no">Bloqueado</span>':'<span class="dst pend">Pendiente</span>'})()}<span class="muted">${on?'<b style="color:var(--safe)">En uso ahora</b>':'Último uso '+fmtD(d.last)+' '+fmtHM(d.last)} · desde ${fmtD(d.first)}</span>
+        ${adm?'':(()=>{const a=L.approvals.get(u.id),st=a&&a.d&&a.d[d.id];return st==='ok'?`<button type="button" class="btn small danger" data-act="devSet" data-uid="${esc(u.id)}" data-dev="${esc(d.id)}" data-st="no">Bloquear</button>`:`<button type="button" class="btn small primary" data-act="devSet" data-uid="${esc(u.id)}" data-dev="${esc(d.id)}" data-st="ok">Autorizar</button>${st==='no'?'':`<button type="button" class="btn small danger" data-act="devSet" data-uid="${esc(u.id)}" data-dev="${esc(d.id)}" data-st="no">Rechazar</button>`}`})()}<button type="button" class="btn small" data-act="devRename" data-uid="${esc(u.id)}" data-dev="${esc(d.id)}">Cambiar nombre</button>${on||me?'':`<button type="button" class="btn small" data-act="devDel" data-uid="${esc(u.id)}" data-dev="${esc(d.id)}">Quitar de la lista</button>`}</div>`}).join(''):'<p class="muted">Sin dispositivos registrados todavía.</p>'}</div></details>`}).join('')}</div>`)+'</div></details>'}).join('')}`}
 document.addEventListener('toggle',e=>{const d=e.target,k=d&&d.dataset&&d.dataset.uk;if(!k||!d.closest('#usersPanel'))return;if(d.open){uOpen.add(k);if(k==='g0'||k==='g1'){const o=k==='g0'?'g1':'g0';uOpen.delete(o);const x=document.querySelector('#usersPanel [data-uk="'+o+'"]');if(x)x.open=false}}else uOpen.delete(k)},true);
 function renderLog(){
   const adm=isAdmin()&&L.users.size>0,uc=$('#usersChip');uc.hidden=!adm;
@@ -1483,10 +1615,9 @@ function openForm(w){
   $('#wName').value=w?w.name:'';$('#wCo').value=w?w.company||'':'';$('#wRole').value=w?w.role||'':'';$('#wSpec').value=w?w.spec||'':'';
   $('#wBp').value=w?w.bp||'':'';$('#wCert').value=w?w.cert||'':'';
   wTypeSel=w&&(w.type==='P'||w.type==='C')?w.type:'';renderType();$('#wIsSup').checked=!!(w&&w.isSup);
-  const sups=workers().filter(x=>x.isSup&&(!w||x.id!==w.id));
-  $('#wSup').innerHTML='<option value="">Sin supervisor asignado</option>'+sups.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')
-    +(sups.length?'':'<option value="" disabled>Marca a alguien como supervisor para que aparezca aquí</option>');
-  $('#wSup').value=w&&w.sup&&sups.some(x=>x.id===w.sup)?w.sup:'';
+  $('#wBase').innerHTML='<option value="">Sin planta fija / varias</option>'+sites().map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
+  $('#wBase').value=w&&w.site&&L.sites.has(w.site)?w.site:(!w&&L.sites.has(selSite)?selSite:'');
+  wSupFill(w,w&&w.sup||'');
   $('#wPhoto').value='';$('#wPhotoPrev').innerHTML=avatar({name:w?w.name:'+',photo:pendingPhoto},'xl');
   $('#dlgWorker').close();$('#dlgForm').showModal();
 }
@@ -1520,11 +1651,24 @@ $('#wPhoto').addEventListener('change',async e=>{const f=e.target.files[0];if(!f
   try{pendingPhoto=draw(await loadImg(f),220,true).toDataURL('image/jpeg',.72);$('#wPhotoPrev').innerHTML=avatar({name:'',photo:pendingPhoto},'xl')}catch(x){toast('No se pudo leer la foto.')}});
 let wTypeSel='';
 function renderType(){document.querySelectorAll('#wType .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===wTypeSel));$('#wCoBox').hidden=wTypeSel!=='C'}
+// Lista de supervisores agrupada por planta, con su especialidad; primero los de la planta de la persona
+function supOptions(sups,site,spec,sel){const by=new Map();for(const x of sups){const k=x.site&&L.sites.has(x.site)?x.site:'';if(!by.has(k))by.set(k,[]);by.get(k).push(x)}
+  const ks=[...by.keys()].sort((a,b)=>(a===site?0:1)-(b===site?0:1)||(a?0:1)-(b?0:1)||String((L.sites.get(a)||{}).name||'').localeCompare(String((L.sites.get(b)||{}).name||''),'es'));
+  return ks.map(k=>`<optgroup label="${esc(k?(L.sites.get(k).name+(k===site?' (su planta)':'')):'Sin planta fija')}">${by.get(k).sort((a,b)=>(specKey(a.spec)===specKey(spec)?0:1)-(specKey(b.spec)===specKey(spec)?0:1)||a.name.localeCompare(b.name,'es')).map(x=>`<option value="${esc(x.id)}" ${x.id===sel?'selected':''}>${esc(x.name)} · ${esc(specLabel(x.spec))}</option>`).join('')}</optgroup>`).join('')}
+function wSupFill(w,sel){const sups=workers().filter(x=>x.isSup&&(!w||x.id!==w.id));
+  $('#wSup').innerHTML='<option value="">Sin supervisor asignado</option>'+supOptions(sups,$('#wBase').value,$('#wSpec').value,sel)+'<option value="__new">＋ Agregar supervisor nuevo…</option>';
+  $('#wSup').value=sel&&sups.some(x=>x.id===sel)?sel:'';$('#wSupNew').hidden=true;$('#wSupName').value=''}
+$('#wBase').addEventListener('change',()=>wSupFill(editingW,$('#wSup').value==='__new'?'':$('#wSup').value));
+$('#wSup').addEventListener('change',()=>{const n=$('#wSup').value==='__new';$('#wSupNew').hidden=!n;if(n)$('#wSupName').focus()});
 $('#wForm').addEventListener('submit',async e=>{e.preventDefault();
   const name=$('#wName').value.trim();if(!name)return;
   if(!wTypeSel){toast('Elige si la persona es P (propia) o C (contratista).');return}
+  let supId=$('#wSup').value;
+  if(supId==='__new'){const sn=$('#wSupName').value.trim().toUpperCase();if(sn.length<3){toast('Escribe el nombre completo del supervisor nuevo.');$('#wSupName').focus();return}
+    const ex=workers().find(x=>x.isSup&&x.name.toUpperCase()===sn);
+    if(ex)supId=ex.id;else{supId=newId();try{await put('workers',supId,{name:sn,type:'P',company:'',isSup:true,sup:'',supName:'',role:'Supervisor',spec:$('#wSpec').value.trim(),site:$('#wBase').value,bp:'',cert:'',photo:'',createdAt:Date.now()})}catch(x){return}}}
   const id=editingW?editingW.id:newId();
-  const data={...(editingW||{}),name,type:wTypeSel,company:wTypeSel==='C'?$('#wCo').value.trim():'',isSup:$('#wIsSup').checked,sup:$('#wSup').value,supName:$('#wSup').value?(L.workers.get($('#wSup').value)||{}).name||'':'',role:$('#wRole').value.trim(),spec:$('#wSpec').value.trim(),bp:$('#wBp').value,cert:$('#wCert').value,photo:pendingPhoto||'',createdAt:editingW?editingW.createdAt||Date.now():Date.now()};
+  const data={...(editingW||{}),name,type:wTypeSel,company:wTypeSel==='C'?$('#wCo').value.trim():'',site:$('#wBase').value,isSup:$('#wIsSup').checked,sup:supId,supName:supId?(L.workers.get(supId)||{}).name||'':'',role:$('#wRole').value.trim(),spec:$('#wSpec').value.trim(),bp:$('#wBp').value,cert:$('#wCert').value,photo:pendingPhoto||'',createdAt:editingW?editingW.createdAt||Date.now():Date.now()};
   delete data.id;
   try{await put('workers',id,data);$('#dlgForm').close();toast(editingW?'Datos actualizados':'Persona registrada. Ya tiene su código QR.');if(!editingW)openWorker(id)}catch(x){}});
 
@@ -1575,8 +1719,19 @@ $('#zForm').addEventListener('submit',async e=>{e.preventDefault();
 
 /* ---------- reparaciones ---------- */
 function openJob(){const ps=plants();if(!ps.length){toast('Primero agrega un área.');return}
-  $('#jName').value='';const tk=dayKey(Date.now());$('#jStart').value=tk;$('#jEnd').value=plusDays(tk,7);$('#jPlant').innerHTML=ps.map(p=>{const x=L.sites.get(p.site);return `<option value="${esc(p.id)}">${esc((x?x.name+' › ':'')+p.code+' · '+p.name+(jobForPlant(p.id)?' (ya tiene reparación)':''))}</option>`}).join('');
-  if(ps.some(p=>p.id===selPlant))$('#jPlant').value=selPlant;$('#dlgJob').showModal()}
+  $('#jName').value='';const tk=dayKey(Date.now());$('#jStart').value=tk;$('#jEnd').value=plusDays(tk,7);$('#jPlant').innerHTML=ps.map(p=>{const x=L.sites.get(p.site);return `<option value="${esc(p.id)}">${esc((x?x.name+' › ':'')+p.code+' · '+p.name+(()=>{const n=plantJobs(p.id).filter(j=>!isInsp(j)).length;return n?' ('+n+(n===1?' reparación':' reparaciones')+')':''})())}</option>`}).join('');
+  if(ps.some(p=>p.id===selPlant))$('#jPlant').value=selPlant;zonePick('#jZones',$('#jPlant').value,null,'');$('#dlgJob').showModal()}
+// Lista de espacios con casillas: "Todos" o algunos. Los que ya tiene otra reparación salen bloqueados.
+function zonePick(sel,pid,cur,exceptId){const box=$(sel),sp=spacesOf(pid);if(!box)return;
+  if(!sp.length){box.innerHTML='<p class="muted">Esta área no tiene espacios confinados todavía.</p>';return}
+  const tk=sp.map(z=>zoneTaken(pid,z.id,exceptId)),anyTaken=tk.some(Boolean),all=!cur&&!anyTaken;
+  box.innerHTML=`<label class="zopt all"><input type="checkbox" data-all ${all?'checked':''} ${anyTaken?'disabled':''}><span><b>Todos los espacios del área</b>${anyTaken?'<small>No disponible: algunos espacios ya están en otra reparación</small>':''}</span></label>`
+    +sp.map((z,i)=>{const t=tk[i],on=!t&&(all||(cur||[]).includes(z.id));return `<label class="zopt ${t?'off':''}"><input type="checkbox" data-z="${esc(z.id)}" ${on?'checked':''} ${t||all?'disabled':''}><span>${esc(z.name)}${t?`<small>Ya está en: ${esc(t.name)}</small>`:''}</span></label>`}).join('')}
+function zonePickVal(sel){const box=$(sel);if(!box)return {all:true,zs:[]};const a=box.querySelector('[data-all]');if(a&&a.checked)return {all:true,zs:[]};
+  return {all:false,zs:[...box.querySelectorAll('[data-z]:checked')].map(i=>i.dataset.z)}}
+document.addEventListener('change',e=>{const t=e.target;if(!t.closest)return;const box=t.closest('.zpick');if(!box)return;
+  if(t.matches('[data-all]'))box.querySelectorAll('[data-z]').forEach(i=>{const off=i.closest('.zopt').classList.contains('off');i.disabled=t.checked||off;if(!off)i.checked=t.checked})});
+$('#jPlant').addEventListener('change',()=>zonePick('#jZones',$('#jPlant').value,null,''));
 let extJob=null;
 const jobStart=j=>j.start||(j.createdAt?dayKey(j.createdAt):'');
 function openExt(j){extJob=j;$('#xInfo').textContent=j.name+(j.end?' · termina el '+fmtDay(j.end):' · sin fecha de terminación');$('#xStart').value=jobStart(j);
@@ -1588,9 +1743,17 @@ $('#xForm').addEventListener('submit',async e=>{e.preventDefault();const v=$('#x
 $('#jForm').addEventListener('submit',async e=>{e.preventDefault();
   const name=$('#jName').value.trim(),p=L.plants.get($('#jPlant').value),start=$('#jStart').value,end=$('#jEnd').value;if(!name||!p||!start||!end)return;
   if(end<start){toast('La fecha de terminación no puede ser antes de la de inicio.');return}
-  try{const id=uid('j');await put('jobs',id,{name,plant:p.id,pName:p.name,start,end,status:'open',createdAt:Date.now()});
-    for(const v of openVisits().filter(v=>visitPlant(v)===p.id))await put('crew',id+'-'+v.w,{job:id,w:v.w,name:v.wName,at:Date.now()});
-    $('#dlgJob').close();toast('Reparación creada. Quien escanee su entrada en '+p.name+' quedará activo en ella.')}catch(x){}});
+  const zp=zonePickVal('#jZones');if(!zp.all&&!zp.zs.length){toast('Marca al menos un espacio confinado o "Todos los espacios del área".');return}
+  if(zp.all&&spacesOf(p.id).some(z=>zoneTaken(p.id,z.id,''))){toast('Algunos espacios de '+p.name+' ya están en otra reparación. Marca solo los espacios libres.');return}
+  try{const id=uid('j'),row={name,plant:p.id,pName:p.name,start,end,status:'open',createdAt:Date.now()};if(!zp.all)row.zones=zp.zs;await put('jobs',id,row);
+    for(const v of openVisits().filter(v=>visitPlant(v)===p.id&&(zp.all||zp.zs.includes(v.z))))await put('crew',id+'-'+v.w,{job:id,w:v.w,name:v.wName,at:Date.now()});
+    $('#dlgJob').close();toast('Reparación creada. Quien escanee su entrada en '+(zp.all?p.name:zp.zs.map(z=>(L.zones.get(z)||{}).name).join(', '))+' quedará activo en ella.')}catch(x){}});
+// Cambiar los espacios de una reparación existente (solo administrador)
+let zEditJob=null;
+function openJobZones(j){zEditJob=j;const pid=jobPid(j);$('#zjInfo').textContent=j.name;zonePick('#zjZones',pid,jobZones(j),j.id);$('#dlgJZ').showModal()}
+$('#zjForm').addEventListener('submit',async e=>{e.preventDefault();const j=zEditJob;if(!j)return;const pid=jobPid(j),zp=zonePickVal('#zjZones');
+  if(!zp.all&&!zp.zs.length){toast('Marca al menos un espacio.');return}
+  try{await patch('jobs',j.id,{zones:zp.all?[]:zp.zs});$('#dlgJZ').close();toast('Espacios de '+j.name+' actualizados.')}catch(x){}});
 
 /* ---------- confirmaciones y permisos ---------- */
 $('#askYes').addEventListener('click',()=>{$('#dlgAsk').close();const r=askRes;askRes=null;r&&r(true)});
@@ -1622,8 +1785,9 @@ function openInsp(){const ps=plants();if(!ps.length){toast('Primero agrega un á
   $('#iPlant').innerHTML=ps.map(p=>{const x=L.sites.get(p.site);return `<option value="${esc(p.id)}">${esc((x?x.name+' › ':'')+p.code+' · '+p.name)}</option>`}).join('');
   if(ps.some(p=>p.id===selPlant))$('#iPlant').value=selPlant;
   $('#iMot').value='Inspección';$('#iOtro').value='';$('#iOtroBox').hidden=true;
-  const sups=workers().filter(w=>w.isSup);$('#iSup').innerHTML='<option value="">Elige al supervisor</option>'+sups.map(w=>`<option value="${esc(w.id)}">${esc(w.name)}</option>`).join('');
+  const sups=workers().filter(w=>w.isSup),ip=L.plants.get($('#iPlant').value);$('#iSup').innerHTML='<option value="">Elige al supervisor</option>'+supOptions(sups,ip?ip.site:'','','');
   $('#iNoSup').hidden=!!sups.length;$('#dlgInsp').showModal()}
+$('#iPlant').addEventListener('change',()=>{const sups=workers().filter(w=>w.isSup),ip=L.plants.get($('#iPlant').value),cur=$('#iSup').value;$('#iSup').innerHTML='<option value="">Elige al supervisor</option>'+supOptions(sups,ip?ip.site:'','',cur)});
 $('#iMot').addEventListener('change',()=>{$('#iOtroBox').hidden=$('#iMot').value!=='otro';if(!$('#iOtroBox').hidden)$('#iOtro').focus()});
 $('#iForm').addEventListener('submit',async e=>{e.preventDefault();
   const p=L.plants.get($('#iPlant').value),sup=L.workers.get($('#iSup').value);
@@ -1676,9 +1840,9 @@ const ACT={
   goScan(){setView('escanear')},
   pickType(b){wTypeSel=b.dataset.t;renderType();if(wTypeSel==='C')setTimeout(()=>$('#wCo').focus(),30)},
   coLogo(b){coPending=b.dataset.name;$('#coFile').click()},
-  pickSite(b){if(selSite!==b.dataset.id){selSite=b.dataset.id;selPlant='';selZone='';ls('ec.site',selSite);ls('ec.plant','');ls('ec.cp','')}renderScanSetup()},
-  pickPlant(b){if(selPlant!==b.dataset.id){selPlant=b.dataset.id;selZone='';ls('ec.plant',selPlant);ls('ec.cp','')}renderScanSetup()},
-  pickZone(b){selZone=b.dataset.id;ls('ec.cp',selZone);renderScanSetup()},
+  pickSite(b){winForce=null;if(selSite!==b.dataset.id){selSite=b.dataset.id;selPlant='';selZone='';ls('ec.site',selSite);ls('ec.plant','');ls('ec.cp','')}renderScanSetup()},
+  pickPlant(b){winForce=null;if(selPlant!==b.dataset.id){selPlant=b.dataset.id;selZone='';ls('ec.plant',selPlant);ls('ec.cp','')}renderScanSetup()},
+  pickZone(b){winForce=null;selZone=b.dataset.id;ls('ec.cp',selZone);renderScanSetup()},
   pickReg(b){selReg=+b.dataset.m;ls('ec.reg',String(selReg));if(PAIR[selReg]!=null){selRest=PAIR[selReg];ls('ec.rest',String(selRest))}renderScanSetup()},
   pickRest(b){selRest=+b.dataset.m;ls('ec.rest',String(selRest));renderScanSetup()},
   pickColor(b){pColor=b.dataset.c;renderSwatches()},
@@ -1696,6 +1860,7 @@ const ACT={
     toast(watch==='all'?'Viendo a todos los departamentos.':'Viendo solo '+watchName()+'. Las alarmas de otros departamentos no suenan en esta tablet.')},
   goUsers(){logMode='users';setView('bitacora');renderLog()},
   lockCheck(){applyLock();toast(devStatus()==='ok'?'Autorizado.':'Aún no está autorizado. Avísale al administrador.')},
+  devRename(b){if(isAdmin())openRename(b.dataset.uid,b.dataset.dev)},
   async devDel(b){const uid=b.dataset.uid,dev=b.dataset.dev,u=L.users.get(uid);if(!u)return;
     if(!await ask('¿Quitar de la lista?',(()=>{const a=L.approvals.get(uid),st=a&&a.d&&a.d[dev];return ADMINS.includes(String(u.email||'').toLowerCase())?'Se borrará este dispositivo de la lista. Si se vuelve a abrir la app en él, aparecerá de nuevo.':st==='no'?'Se borrará de la lista y seguirá bloqueado: aunque vuelvan a abrir la app ahí, no podrá entrar ni volverá a aparecer.':'Se borrará de la lista. Si alguien vuelve a abrir la app en él, aparecerá como pendiente y tendrás que autorizarlo otra vez.'})(),'Sí, quitar','Cancelar'))return;
     try{const a=L.approvals.get(uid),st=a&&a.d&&a.d[dev];
@@ -1720,6 +1885,7 @@ const ACT={
     try{await del('workers',id);$('#dlgWorker').close();toast('Persona eliminada. Su historial queda en la bitácora.')}catch(e){}},
   pfType(b){pfType=b.dataset.t;renderCards()},
   pfSpec(b){pfSpec=b.dataset.k;renderCards()},
+  pfSite(b){pfSite=b.dataset.s;renderCards()},
   async printLabels(b){const t=b.dataset.t,k=b.dataset.k,co=b.dataset.co;
     const list=workers().filter(w=>(t==='x'?!(w.type==='P'||w.type==='C'):w.type===t)&&specKey(w.spec)===k&&(co==null||(String(w.company||'').trim()||'Sin nombre de contratista')===co));
     if(!list.length)return;toast('Preparando '+list.length+' etiqueta(s)…');
@@ -1735,6 +1901,7 @@ const ACT={
     await downloads.save({filename:'respaldo-espacios-confinados-'+dayKey(Date.now())+'.json',data:JSON.stringify(d)});toast('Respaldo generado. Guárdalo fuera de la tablet.')},
   closeDlg(b){b.closest('dialog').close()},
   logMode(b){logMode=b.dataset.m;ls('ec.logmode',logMode);renderLog()},
+  jobZones(b){const j=L.jobs.get(b.dataset.id);if(j)openJobZones(j)},
   extendJob(b){const j=L.jobs.get(b.dataset.id);if(j)openExt(j)},
   async closeJob(b){const j=L.jobs.get(b.dataset.id);if(!j)return;
     const pid=j.plant||plantOfZone(j.z),inside=openVisits().filter(v=>v.job===j.id||visitPlant(v)===pid);
@@ -1870,15 +2037,23 @@ async function userPatch(uid,patch,delDev){const cur=L.users.get(uid)||{id:uid};
   if(SYNC.fs&&SYNC.started){const ref=SYNC.fs.collection(SITE+'/users').doc(uid);
     (delDev?ref.update({['devices.'+delDev]:firebase.firestore.FieldValue.delete()}):ref.set(JSON.parse(JSON.stringify({...patch,id:uid})),{merge:true})).catch(()=>{})}}
 async function touchUser(){if(!SYNC.user)return;const uid=SYNC.user.uid,u=L.users.get(uid);
-  if(!u||!u.name){if(!$('#dlgName').open){$('#nName').value='';$('#dlgName').showModal()}return}
+  const mine=u&&u.devices&&u.devices[devId()];
+  if(!u||!u.name||!(mine&&mine.who)){if(!$('#dlgName').open){renMode=null;nameDlgTxt();$('#nName').value='';$('#dlgName').showModal()}if(!u||!u.name)return}
   const id=devId(),now=Date.now(),ds={...(u.devices||{})},cur=ds[id];
   if(devStatus()==='no')return;
   if(cur&&!cur.off&&now-touchT<110000)return;touchT=now;
   try{await userPatch(uid,{email:SYNC.user.email||'',lastSeen:now,device:devLabel(),devices:{[id]:{name:devLabel(),first:(cur&&cur.first)||now,last:now,off:0}}})}catch(e){}}
-$('#dlgName').addEventListener('cancel',e=>e.preventDefault());
-$('#nForm').addEventListener('submit',async e=>{e.preventDefault();const n=$('#nName').value.trim().toUpperCase();if(n.length<3){toast('Escribe tu nombre completo.');return}
+$('#dlgName').addEventListener('cancel',e=>{if(!renMode)e.preventDefault();else renMode=null});
+$('#nCancel').addEventListener('click',()=>{renMode=null;$('#dlgName').close()});
+let renMode=null;
+function nameDlgTxt(){const r=renMode;$('#dlgName h2').textContent=r?'Nombre en este dispositivo':'¿Quién usa este dispositivo?';
+  $('#dlgName p.muted').innerHTML=r?'Dispositivo <b>'+esc(r.label)+'</b> de la cuenta '+esc(r.email)+'. Lo que se registre desde aquí quedará firmado con este nombre.':'Escribe el nombre completo de quien usa <b>este celular o tablet</b>. Todo lo que se registre desde aquí quedará firmado con ese nombre.';
+  const c=$('#nCancel');if(c)c.hidden=!r}
+function openRename(uid,dev){const u=L.users.get(uid),d=u&&u.devices&&u.devices[dev];if(!d)return;renMode={uid,dev,label:d.name||dev,email:u.email||''};nameDlgTxt();$('#nName').value=d.who||'';$('#dlgName').showModal()}
+$('#nForm').addEventListener('submit',async e=>{e.preventDefault();const n=$('#nName').value.trim().toUpperCase();if(n.length<3){toast('Escribe el nombre completo.');return}
   if(!SYNC.user){$('#dlgName').close();return}
-  try{const now=Date.now();await userPatch(SYNC.user.uid,{name:n,email:SYNC.user.email||'',firstSeen:now,lastSeen:now,device:devLabel(),devices:{[devId()]:{name:devLabel(),first:now,last:now,off:0}}});$('#dlgName').close();toast('Listo, '+n+'. Tus registros quedarán firmados con tu nombre.')}catch(x){}});
+  if(renMode){const r=renMode;renMode=null;try{await userPatch(r.uid,{devices:{[r.dev]:{who:n}}});$('#dlgName').close();toast('Listo: '+r.label+' ahora firma como '+n+'.')}catch(x){}return}
+  try{const now=Date.now(),u=L.users.get(SYNC.user.uid),cur=u&&u.devices&&u.devices[devId()];await userPatch(SYNC.user.uid,{name:(u&&u.name)||n,email:SYNC.user.email||'',firstSeen:(u&&u.firstSeen)||now,lastSeen:now,device:devLabel(),devices:{[devId()]:{name:devLabel(),first:(cur&&cur.first)||now,last:now,off:0,who:n}}});$('#dlgName').close();toast('Listo, '+n+'. Lo que registres desde este dispositivo quedará firmado con tu nombre.')}catch(x){}});
 setInterval(()=>{if(SYNC.user&&document.visibilityState==='visible')touchUser()},120000);
 let offSent=0;
 function markOff(){try{if(!SYNC.user)return;const uid=SYNC.user.uid,u=L.users.get(uid),id=devId();if(!u||!u.name||!u.devices||!u.devices[id]||devStatus()==='no')return;const now=Date.now();if(now-offSent<5000)return;offSent=now;

@@ -219,7 +219,7 @@ body.locked{overflow:hidden}
 .jdept{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
 .jdept div{border-left:5px solid var(--sc,#6B7280);background:var(--surface-2);border-radius:8px;padding:6px 10px;font-size:.85rem}
 .jdept b{text-transform:uppercase;letter-spacing:.03em}
-body.cap [data-act="editWorker"],body.cap [data-act="delWorker"],body.cap [data-act="editPlant"],body.cap [data-act="editSite"],body.cap [data-act="delCrew"],body.cap [data-act="delJob"],body.cap [data-act="extendJob"],body.cap [data-act="jobZones"],body.cap #sDel,body.cap #pDel,body.cap #zDel,body.cap label[for="restoreFile"]{display:none!important}
+body.cap [data-act="editWorker"],body.cap [data-act="delWorker"],body.cap [data-act="editPlant"],body.cap [data-act="editSite"],body.cap [data-act="delCrew"],body.cap [data-act="delJob"],body.cap [data-act="extendJob"],body.cap [data-act="jobZones"],body.cap [data-act="editParo"],body.cap [data-act="endParo"],body.cap #sDel,body.cap #pDel,body.cap #zDel,body.cap label[for="restoreFile"]{display:none!important}
 .rolebadge{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:var(--yellow);color:#1B1C1F;font-weight:700;font-size:.75rem}
 .alertrow[data-st="over"]{border-color:var(--danger);background:var(--danger-soft);color:var(--danger)}
 .alertrow[data-st="over"]:not(.acked){animation:blink 1s steps(2) infinite}
@@ -604,6 +604,24 @@ dialog::backdrop{background:rgba(10,11,12,.65)}
 .jx .jdp{font-size:.7rem;padding:1px 7px;background:#475569}
 .jgtag{background:#26282C;color:#FFC400}
 ul.jnl{margin:6px 0 0;padding-left:18px}
+.jarea.paro>summary>div small+small{margin-top:2px}
+.paroadd{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px;border:2px dashed var(--line);border-radius:14px;background:var(--surface)}
+.rtag{color:#fff;font-weight:800;letter-spacing:.05em}
+.rtag.rep{background:#16A34A}
+.rtag.rex{background:#DC2626}
+#roType .chip{display:inline-flex;align-items:center;gap:8px}
+.rbadge{flex:none;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:80px;min-height:60px;padding:6px 8px 11px;box-sizing:border-box;border-radius:12px;color:#fff;position:relative;overflow:hidden;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18)}
+.rbadge::after{content:'';position:absolute;left:0;right:0;bottom:0;height:5px;background:repeating-linear-gradient(-45deg,rgba(255,255,255,.55) 0 6px,transparent 6px 12px)}
+.rbadge b{font-family:var(--display);font-size:1.55rem;line-height:1;letter-spacing:.06em}
+.rbadge small{font-size:.58rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;opacity:.95;margin-top:2px}
+.rbadge.rep{background:linear-gradient(160deg,#22C55E,#15803D)}
+.rbadge.rex{background:linear-gradient(160deg,#EF4444,#B91C1C)}
+.rtypes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rtype{display:flex;align-items:center;gap:10px;padding:8px;border-radius:14px;border:2px solid var(--line);background:var(--surface);cursor:pointer;text-align:left;font-weight:700;line-height:1.15}
+.rtype[aria-pressed="true"]{border-color:var(--yellow);box-shadow:0 0 0 3px var(--yellow);background:var(--yellow-soft)}
+@media (max-width:420px){.rtypes{grid-template-columns:1fr}}
+.jarea>summary .rbadge b{font-family:var(--display);font-size:1.55rem;color:#fff;letter-spacing:.06em;text-transform:none}
+.jarea>summary .rbadge small{display:block;color:#fff;font-size:.58rem;font-weight:800;margin:2px 0 0}
 </style>
 </head>
 <body>
@@ -697,9 +715,9 @@ ul.jnl{margin:6px 0 0;padding-left:18px}
   <section class="view" id="v-reparaciones" hidden>
     <div class="head">
       <h2>Reparaciones activas</h2>
-      <button type="button" class="btn primary" data-act="newJob">Nueva reparación</button>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-act="newParo">Nueva reparación general</button><button type="button" class="btn primary" data-act="newJob">Nueva reparación</button></div>
     </div>
-    <p class="muted">Una reparación puede abarcar toda el área o solo algunos de sus espacios confinados. Si en una misma área hay dos trabajos, crea una reparación para cada uno: cada una lleva su personal y su bitácora, y se ven juntas en una sola tarjeta. Cada reparación tiene fecha de inicio y de terminación; al terminar, ciérrala y se envía su bitácora.</p>
+    <p class="muted">Para un trabajo grande (por ejemplo un paro), crea primero la <b>reparación general</b> con su área y fechas. Después, cada área de trabajo que participe (Mecánico, Refractario…) toca <b>＋ Agregar la reparación de mi área de trabajo</b> dentro de ella: cada una lleva su personal, su orden de trabajo y su bitácora, y se cierra por separado. Para un trabajo sencillo, usa solo <b>Nueva reparación</b>.</p>
     <div class="jobs" id="jobs"></div>
   </section>
 
@@ -844,13 +862,32 @@ ul.jnl{margin:6px 0 0;padding-left:18px}
   </form>
 </dialog>
 
+<dialog id="dlgParo">
+  <form class="dlg" id="roForm">
+    <h2 id="roTitle">Nueva reparación general</h2>
+    <p class="muted">Es el trabajo grande, por ejemplo un paro. Después, cada área de trabajo (Mecánico, Refractario…) agrega adentro su propia reparación, con su personal y su bitácora.</p>
+    <div class="field"><span class="label">Tipo</span><div class="rtypes" id="roType"><button type="button" class="rtype" data-act="pickRoType" data-t="REP"><span class="tag" style="--zc:#4ADE80;color:#1B1C1F">REP</span><span>Reparación<br>programada</span></button><button type="button" class="rtype" data-act="pickRoType" data-t="REX"><span class="tag" style="--zc:#F87171;color:#1B1C1F">REX</span><span>Reparación<br>extraordinaria</span></button></div></div>
+    <div class="field"><label class="label" for="roName">Nombre</label><input id="roName" required maxlength="80" placeholder="Ej. Paro REX Molino Caliente 4"></div>
+    <div class="field"><label class="label" for="roPlant">Área donde se hará</label><select id="roPlant" required></select></div>
+    <div class="grid2">
+      <div class="field"><label class="label" for="roStart">Fecha de inicio</label><input type="date" id="roStart" required></div>
+      <div class="field"><label class="label" for="roEnd">Fecha de terminación</label><input type="date" id="roEnd" required></div>
+    </div>
+    <div class="field"><label class="label" for="roOt">Orden de trabajo o descripción (opcional)</label><input id="roOt" maxlength="120" placeholder="Ej. OT 50120 · paro programado"></div>
+    <div class="acts">
+      <button type="button" class="btn" data-act="closeDlg">Cancelar</button>
+      <button type="submit" class="btn primary" id="roSave">Crear reparación general</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="dlgJob">
   <form class="dlg" id="jForm">
     <h2>Nueva reparación</h2>
     <div class="field"><label class="label" for="jName">Nombre de la reparación</label><input id="jName" required maxlength="80" placeholder="Ej. Cambio de ladrillo refractario"></div>
     <div class="field"><label class="label" for="jOt">Orden de trabajo o descripción (opcional)</label><input id="jOt" maxlength="120" placeholder="Ej. OT 45821 · cambio de ladrillo en bóveda"></div>
-    <div class="field"><label class="label" for="jGroup">Reparación general (opcional, para agruparlas)</label><input id="jGroup" maxlength="80" list="jGroups" placeholder="Ej. Paro REX Molino Caliente 4"><datalist id="jGroups"></datalist>
-      <span class="hint">Las reparaciones con el mismo nombre general se ven juntas en una sola tarjeta. Cada una conserva su personal y su bitácora.</span></div>
+    <div class="field"><label class="label" for="jParo">Dentro de la reparación general</label><select id="jParo"></select>
+      <span class="hint">Elige la reparación general a la que pertenece. Se verá adentro de ella, con su propio personal y su bitácora.</span></div>
     <div class="field"><label class="label" for="jPlant">Área</label><select id="jPlant" required></select></div>
     <div class="field"><label class="label" for="jDept">Área de trabajo de esta reparación</label><select id="jDept"></select>
       <span class="hint">Si eliges una (p. ej. Mecánico), solo las personas de esa área de trabajo entran en esta reparación; cada área de trabajo puede tener la suya en los mismos espacios.</span></div>
@@ -922,7 +959,7 @@ ul.jnl{margin:6px 0 0;padding-left:18px}
       <div class="field"><label class="label" for="xEnd">Fecha de terminación</label><input type="date" id="xEnd" required></div>
     </div>
     <div class="field"><label class="label" for="xOt">Orden de trabajo o descripción</label><input id="xOt" maxlength="120"></div>
-    <div class="field"><label class="label" for="xGroup">Reparación general (para agrupar)</label><input id="xGroup" maxlength="80" list="jGroups"></div>
+    <div class="field"><label class="label" for="xParo">Dentro de la reparación general</label><select id="xParo"></select></div>
     <div class="acts">
       <button type="button" class="btn" data-act="closeDlg">Cancelar</button>
       <button type="submit" class="btn primary">Guardar fechas</button>
@@ -986,7 +1023,11 @@ const areasOf=sid=>plants().filter(p=>p.site===sid);
 const siteOfPlant=pid=>{const p=L.plants.get(pid);return p?p.site:''};
 const visits=()=>[...L.visits.values()].sort((a,b)=>b.in-a.in);
 const openVisits=()=>visits().filter(v=>v.open).sort((a,b)=>a.in-b.in);
-const allJobs=()=>[...L.jobs.values()].sort((a,b)=>b.createdAt-a.createdAt);
+// Las reparaciones generales (kind:'paro') se guardan junto a las reparaciones pero NO reciben entradas: solo agrupan.
+const allJobs=()=>[...L.jobs.values()].filter(j=>j.kind!=='paro').sort((a,b)=>b.createdAt-a.createdAt);
+const paros=()=>[...L.jobs.values()].filter(j=>j.kind==='paro'&&j.status!=='closed').sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+const paroOf=j=>j&&j.paro?L.jobs.get(j.paro):null;
+const jobGroupName=j=>{const r=paroOf(j);return r?r.name:(j&&j.group)||''};
 const jobs=()=>allJobs().filter(j=>j.status!=='closed');
 const closedJobs=()=>allJobs().filter(j=>j.status==='closed').sort((a,b)=>(b.closedAt||0)-(a.closedAt||0));
 const jobExpired=j=>!!(j&&j.status!=='closed'&&j.end&&j.end<dayKey(Date.now()));
@@ -1046,7 +1087,7 @@ const isMine=a=>(watch==='all'||deptKey(a.v)===watch)&&locOk(a.v);
 const ADMINS=['tablets@refractariosmx.com'];
 const isAdmin=()=>{try{return !SYNC.user||ADMINS.includes(String(SYNC.user.email||'').toLowerCase())}catch(e){return true}};
 function applyRole(){document.body.classList.toggle('cap',!isAdmin())}
-const BLOCK=new Set(['jobZones','editWorker','delWorker','editPlant','editSite','editZone','delSite','delPlant','delZone','delCrew','delJob','extendJob']);
+const BLOCK=new Set(['editParo','endParo','jobZones','editWorker','delWorker','editPlant','editSite','editZone','delSite','delPlant','delZone','delCrew','delJob','extendJob']);
 let askRes=null;
 function ask(title,msg,yes,no){return new Promise(res=>{askRes=res;$('#askT').textContent=title;$('#askM').innerHTML=msg;$('#askYes').textContent=yes||'Aceptar';$('#askNo').textContent=no||'Cancelar';$('#dlgAsk').showModal()})}
 const typeOf=v=>v.wType||((L.workers.get(v.w)||{}).type)||'';
@@ -1389,7 +1430,7 @@ document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matche
 function renderJobs(){
   autoCloseInsp();const js=jobs(),cl=closedJobs(),el=$('#jobs');
   let h='';
-  if(!js.length)h=`<div class="empty panel" style="grid-column:1/-1">${ready?'No hay reparaciones activas. Toca <b>Nueva reparación</b>, elige el área y sus fechas; todos los que escaneen su entrada en esa área quedarán registrados en ella.':'Cargando…'}</div>`;
+  if(!js.length&&!paros().length)h=`<div class="empty panel" style="grid-column:1/-1">${ready?'No hay reparaciones activas. Toca <b>Nueva reparación</b>, elige el área y sus fechas; todos los que escaneen su entrada en esa área quedarán registrados en ella.':'Cargando…'}</div>`;
   const jobCard=(j,sub)=>{const pid=j.plant||plantOfZone(j.z),p=L.plants.get(pid),cr=crewOf(j.id),jz=jobSpaceNames(j),sp=jz||(p?spacesOf(pid).map(z=>z.name):[]),x=jobExpired(j);
     return `<section class="job ${x?'expired':''}" data-jid="${esc(j.id)}" style="--zc:${pColorOf(p)}">
       <div><h3>${esc(j.name)}</h3>${sub==='area'?'':`<div class="muted">${jobPlace(j)}</div>`}${jobDept(j)||j.ot||plantJobs(pid).some(x=>jobDept(x))?`<div class="jmeta">${jobDept(j)||plantJobs(pid).some(x=>jobDept(x))?`<span class="jdp" style="--sc:${jobDept(j)?specColor(deptName(jobDept(j))):'#475569'}">${esc(deptName(jobDept(j)))}</span>`:''}${j.ot?`<span class="jot">${esc(j.ot)}</span>`:''}</div>`:''}
@@ -1404,16 +1445,26 @@ function renderJobs(){
         <button type="button" class="btn danger" data-act="closeJob" data-id="${esc(j.id)}">Cerrar y enviar bitácora</button></div>
     </section>`};
   // Agrupar por área: si un área tiene 2 o más reparaciones, van juntas en una sola tarjeta
-  // Agrupar: por nombre general si lo tiene; si no, por área (cuando el área tiene 2 o más)
+  // 1) Reparaciones generales con sus reparaciones adentro
+  const ps0=paros(),inParo=j=>j.paro&&ps0.some(r=>r.id===j.paro);
+  h+=ps0.map(r=>{const g=js.filter(j=>j.paro===r.id),p=L.plants.get(r.plant),st=p&&L.sites.get(p.site),nin=openVisits().filter(v=>g.some(j=>j.id===v.job)).length,nx=g.filter(jobExpired).length,key='r:'+r.id;
+    const depts=g.map(j=>`<span class="jdp" style="--sc:${jobDept(j)?specColor(deptName(jobDept(j))):'#475569'}">${esc(deptName(jobDept(j)))}</span>`).join('');
+    return `<details class="jarea paro" data-p="${esc(key)}" style="--zc:${r.rtype==='REX'?'#F87171':'#4ADE80'}" ${jgClosed.has(key)?'':'open'}><summary>${roTag(r)}<div><b>${esc(r.name)}</b><small>${esc([st&&st.name,p&&p.code+' · '+p.name].filter(Boolean).join(' › '))} · ${esc(jobDates(r))}${r.ot?' · '+esc(r.ot):''}</small><small>${g.length?g.length+(g.length===1?' reparación':' reparaciones')+(nin?' · '+nin+' adentro':''):'Aún sin reparaciones de área'}</small>${depts?`<div class="jmeta">${depts}</div>`:''}</div>${nx?`<span class="pill over">${nx} vencida${nx>1?'s':''}</span>`:''}<span class="chev">▸</span></summary>
+      <div class="jgbody">${g.map(j=>jobCard(j,'area')).join('')}
+        <div class="paroadd"><button type="button" class="btn primary" data-act="addToParo" data-id="${esc(r.id)}">＋ Agregar la reparación de mi área de trabajo</button>
+          <button type="button" class="btn" data-act="editParo" data-id="${esc(r.id)}">Datos</button>${g.length?'':`<button type="button" class="btn danger" data-act="endParo" data-id="${esc(r.id)}">Terminar reparación general</button>`}
+          ${g.length?'':'<p class="muted" style="margin:0">Cada área de trabajo que participe agrega aquí su reparación. Cuando todas se cierren, termina la reparación general.</p>'}</div></div></details>`}).join('');
+  // 2) Las demás: por nombre general escrito (versiones anteriores) o por área si tiene 2 o más
+  const rest=js.filter(j=>!inParo(j));
   const gk=j=>j.group?'g:'+specKey(j.group):'p:'+(j.plant||plantOfZone(j.z)||'-');
-  const byP=new Map();for(const j of js){const k=gk(j);if(!byP.has(k))byP.set(k,[]);byP.get(k).push(j)}
-  h+=[...byP.entries()].map(([key,g])=>{const isG=key[0]==='g';if(g.length===1&&!isG)return jobCard(g[0],false);
+  const byP=new Map();for(const j of rest){const k=gk(j);if(!byP.has(k))byP.set(k,[]);byP.get(k).push(j)}
+  h+=[...byP.entries()].map(([key,g])=>{const isG=key[0]==='g';if(g.length===1)return jobCard(g[0],false);
     const pids=[...new Set(g.map(j=>j.plant||plantOfZone(j.z)))],p=L.plants.get(pids[0]),st=p&&L.sites.get(p.site),nin=openVisits().filter(v=>g.some(j=>j.id===v.job)).length,nx=g.filter(jobExpired).length;
     const title=isG?g[0].group:(p?p.name:(g[0].pName||'Área')),sub2=isG?pids.map(x=>{const pp=L.plants.get(x);return pp?pp.code+' · '+pp.name:''}).filter(Boolean).join(', '):(st?st.name:'');
-    return `<details class="jarea" data-p="${esc(key)}" style="--zc:${pColorOf(p)}" ${jgClosed.has(key)?'':'open'}><summary>${isG?'<span class="tag jgtag">REP</span>':p?pTag(p):''}<div><b>${esc(title)}</b><small>${esc(sub2)}${sub2?' · ':''}${g.length} ${g.length===1?'reparación':'reparaciones'}${nin?' · '+nin+' adentro':''}</small></div>${nx?`<span class="pill over">${nx} vencida${nx>1?'s':''}</span>`:''}<span class="chev">▸</span></summary>
+    return `<details class="jarea" data-p="${esc(key)}" style="--zc:${pColorOf(p)}" ${jgClosed.has(key)?'':'open'}><summary>${isG?'<span class="tag jgtag">GRUPO</span>':p?pTag(p):''}<div><b>${esc(title)}</b><small>${esc(sub2)}${sub2?' · ':''}${g.length} reparaciones${nin?' · '+nin+' adentro':''}</small></div>${nx?`<span class="pill over">${nx} vencida${nx>1?'s':''}</span>`:''}<span class="chev">▸</span></summary>
       <div class="jgbody">${g.map(j=>jobCard(j,isG&&pids.length>1?'group':'area')).join('')}</div></details>`}).join('');
   if(cl.length)h+=`<div class="sitehead" style="margin-top:12px">Reparaciones cerradas</div>`+cl.map(j=>`<section class="job closed">
-      <div><h3>${esc(j.name)}</h3><div class="muted">${jobPlace(j)}</div>${j.ot||j.dept||j.group?`<div class="jmeta">${j.group?`<span class="jot">${esc(j.group)}</span>`:''}${j.dept?`<span class="jdp" style="--sc:${specColor(j.dept)}">${esc(j.dept)}</span>`:''}${j.ot?`<span class="jot">${esc(j.ot)}</span>`:''}</div>`:''}<div class="jobdates"><span class="num">${jobDates(j)}</span>${jobPill(j)}<span class="muted">Cerrada el ${fmtD(j.closedAt||Date.now())}</span></div></div>
+      <div><h3>${esc(j.name)}</h3><div class="muted">${jobPlace(j)}</div>${j.ot||j.dept||jobGroupName(j)?`<div class="jmeta">${jobGroupName(j)?`<span class="jot">${esc(jobGroupName(j))}</span>`:''}${j.dept?`<span class="jdp" style="--sc:${specColor(j.dept)}">${esc(j.dept)}</span>`:''}${j.ot?`<span class="jot">${esc(j.ot)}</span>`:''}</div>`:''}<div class="jobdates"><span class="num">${jobDates(j)}</span>${jobPill(j)}<span class="muted">Cerrada el ${fmtD(j.closedAt||Date.now())}</span></div></div>
       <div class="tools"><button type="button" class="btn small" data-act="sendJobLog" data-id="${esc(j.id)}">Enviar bitácora</button>
         <button type="button" class="btn small danger" data-act="delJob" data-id="${esc(j.id)}" data-confirm>Quitar de la lista</button></div></section>`).join('');
   el.innerHTML=h;
@@ -1550,7 +1601,7 @@ function renderLog(){
   el.innerHTML=`<div class="jlog">${jobGroups(rows).map(({k,vs,j})=>{
     const ppl=new Set(vs.map(v=>v.w)).size,tot=vs.reduce((a,v)=>a+((v.open?Date.now():v.out)-v.in),0),exc=vs.filter(exceeded).length,ins=vs.filter(v=>v.open).length;
     return `<section class="panel jgroup"><header><div><h3>${esc(j?j.name:k?(vs[0].jobName||'Reparación eliminada'):'Sin reparación')}</h3>
-        ${j?`<div class="muted">${jobPlace(j)}</div>${j.ot||j.dept||j.group?`<div class="jmeta">${j.group?`<span class="jot">${esc(j.group)}</span>`:''}${j.dept?`<span class="jdp" style="--sc:${specColor(j.dept)}">${esc(j.dept)}</span>`:''}${j.ot?`<span class="jot">${esc(j.ot)}</span>`:''}</div>`:''}<div class="jobdates"><span class="num">${jobDates(j)}</span>${jobPill(j)}</div>`:k?'':'<div class="muted">Entradas en áreas que no tenían una reparación activa.</div>'}</div>
+        ${j?`<div class="muted">${jobPlace(j)}</div>${j.ot||j.dept||jobGroupName(j)?`<div class="jmeta">${jobGroupName(j)?`<span class="jot">${esc(jobGroupName(j))}</span>`:''}${j.dept?`<span class="jdp" style="--sc:${specColor(j.dept)}">${esc(j.dept)}</span>`:''}${j.ot?`<span class="jot">${esc(j.ot)}</span>`:''}</div>`:''}<div class="jobdates"><span class="num">${jobDates(j)}</span>${jobPill(j)}</div>`:k?'':'<div class="muted">Entradas en áreas que no tenían una reparación activa.</div>'}</div>
         <button type="button" class="btn small primary" data-act="sendJobLog" data-id="${esc(k)}">Enviar bitácora</button></header>
       <div class="jsum"><div><b class="num">${ppl}</b><span>personas</span></div><div><b class="num">${vs.length}</b><span>ingresos</span></div><div><b class="num">${hh(tot)}</b><span>horas hombre trabajadas</span></div><div><b class="num" style="${exc?'color:var(--danger)':''}">${exc}</b><span>excedieron su tiempo</span></div>${ins?`<div><b class="num" style="color:var(--safe)">${ins}</b><span>adentro ahora</span></div>`:''}</div>
       <div class="jdept">${deptStats(vs).map(d=>`<div style="--sc:${specColor(d.label)}"><b>${esc(d.label)}</b> · ${d.ppl} ${d.ppl===1?'persona':'personas'} (${d.P} P · ${d.C} C) · ${d.n} ingresos · <span class="num">${hh(d.tot)} HH</span>${d.exc?` · <b style="color:var(--danger)">${d.exc} excedieron</b>`:''}${d.ins?` · <b style="color:var(--safe)">${d.ins} adentro</b>`:''}</div>`).join('')}</div>
@@ -1617,7 +1668,7 @@ async function pdfFor(rows,o){
 }
 function jobInfo(j,k,rows){if(!j)return {title:k?'Reparación: '+((rows[0]&&rows[0].jobName)||'eliminada'):'Entradas sin reparación',lines:[k?'':'Entradas en áreas que no tenían una reparación activa.']};
   const pid=j.plant||plantOfZone(j.z),p=L.plants.get(pid),st=p&&L.sites.get(p.site);
-  return {title:'Reparación: '+j.name,lines:(j.group?['Reparación general: '+j.group]:[]).concat(j.ot?['Orden de trabajo: '+j.ot]:[]).concat(j.dept?['Área de trabajo: '+j.dept]:[]).concat(['Planta / área: '+[st&&st.name,p?p.name:j.pName].filter(Boolean).join(' · '),'Fechas: '+jobDates(j)+(j.status==='closed'?' · Cerrada el '+fmtD(j.closedAt||Date.now()):jobExpired(j)?' · VENCIDA':'')]).concat(isInsp(j)?['Tipo: INSPECCIÓN RÁPIDA · Motivo: '+(j.motivo||'')+' · Autorizó: '+(j.authName||'')]:[])}}
+  return {title:'Reparación: '+j.name,lines:(jobGroupName(j)?['Reparación general: '+jobGroupName(j)]:[]).concat(j.ot?['Orden de trabajo: '+j.ot]:[]).concat(j.dept?['Área de trabajo: '+j.dept]:[]).concat(['Planta / área: '+[st&&st.name,p?p.name:j.pName].filter(Boolean).join(' · '),'Fechas: '+jobDates(j)+(j.status==='closed'?' · Cerrada el '+fmtD(j.closedAt||Date.now()):jobExpired(j)?' · VENCIDA':'')]).concat(isInsp(j)?['Tipo: INSPECCIÓN RÁPIDA · Motivo: '+(j.motivo||'')+' · Autorizó: '+(j.authName||'')]:[])}}
 async function jobPdf(j,k,rows){const name=j?j.name:(rows[0]&&rows[0].jobName)||'sin-reparacion',info=jobInfo(j,k,rows);
   return pdfFor(rows,{...info,job:true,fname:'bitacora-reparacion-'+slug(name)+'-'+dayKey(Date.now())+'.pdf'})}
 async function viewPdf(){const d=$('#logDate').value,what=d?'del '+fmtD(new Date(d+'T12:00').getTime()):'completa';
@@ -1778,12 +1829,15 @@ $('#zForm').addEventListener('submit',async e=>{e.preventDefault();
       $('#dlgZone').close();toast(editingZ?'Espacio actualizado':'Espacio confinado agregado')}catch(x){}});
 
 /* ---------- reparaciones ---------- */
-function openJob(){const ps=plants();if(!ps.length){toast('Primero agrega un área.');return}
+function paroOpts(sel){return '<option value="">Ninguna (reparación suelta)</option>'+paros().map(r=>{const pp=L.plants.get(r.plant);return `<option value="${esc(r.id)}" ${r.id===sel?'selected':''}>${esc(r.name)}${pp?' · '+esc(pp.code):''}</option>`}).join('')}
+function openJob(paroId){const ps=plants();if(!ps.length){toast('Primero agrega un área.');return}
   $('#jName').value='';const tk=dayKey(Date.now());$('#jStart').value=tk;$('#jEnd').value=plusDays(tk,7);$('#jPlant').innerHTML=ps.map(p=>{const x=L.sites.get(p.site);return `<option value="${esc(p.id)}">${esc((x?x.name+' › ':'')+p.code+' · '+p.name+(()=>{const n=plantJobs(p.id).filter(j=>!isInsp(j)).length;return n?' ('+n+(n===1?' reparación':' reparaciones')+')':''})())}</option>`}).join('');
-  if(ps.some(p=>p.id===selPlant))$('#jPlant').value=selPlant;$('#jOt').value='';$('#jGroup').value='';$('#jGroups').innerHTML=[...new Set(jobs().map(j=>j.group).filter(Boolean))].map(g=>`<option value="${esc(g)}"></option>`).join('');
+  if(ps.some(p=>p.id===selPlant))$('#jPlant').value=selPlant;$('#jOt').value='';$('#jParo').innerHTML=paroOpts(typeof paroId==='string'?paroId:'');$('#jPlant').disabled=false;
   $('#jDept').innerHTML='<option value="">Todas las áreas de trabajo</option>'+deptList().map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join('');$('#jDept').value='';
-  jobPlantChanged();$('#dlgJob').showModal()}
-function jobPlantChanged(){const pid=$('#jPlant').value,g=plantJobs(pid).map(j=>j.group).find(Boolean);if(g&&!$('#jGroup').value.trim())$('#jGroup').value=g;zonePick('#jZones',pid,null,'',$('#jDept').value);jobExistNote()}
+  jobParoChanged();$('#dlgJob').showModal()}
+function jobParoChanged(){const r=L.jobs.get($('#jParo').value);$('#jPlant').disabled=!!r;if(r){if(L.plants.has(r.plant))$('#jPlant').value=r.plant;if(r.start)$('#jStart').value=r.start;if(r.end)$('#jEnd').value=r.end}jobPlantChanged()}
+$('#jParo').addEventListener('change',jobParoChanged);
+function jobPlantChanged(){const pid=$('#jPlant').value;if(!$('#jParo').value){const r=paros().find(x=>x.plant===pid);if(r){$('#jParo').value=r.id;$('#jPlant').disabled=true;if(r.start)$('#jStart').value=r.start;if(r.end)$('#jEnd').value=r.end}}zonePick('#jZones',pid,null,'',$('#jDept').value);jobExistNote()}
 // Lista de espacios con casillas: "Todos" o algunos. Los que ya tiene otra reparación salen bloqueados.
 function zonePick(sel,pid,cur,exceptId,dept){const box=$(sel),sp=spacesOf(pid);if(!box)return;
   if(!sp.length){box.innerHTML='<p class="muted">Esta área no tiene espacios confinados todavía.</p>';return}
@@ -1797,7 +1851,7 @@ function jobExistNote(){const pid=$('#jPlant').value,box=$('#jExist');if(!box)re
   const free=sp.filter(z=>!zoneTaken(pid,z.id,'',dept)),full=!free.length;box.hidden=false;
   box.innerHTML=`<b>${esc(p?p.name:'Esta área')} ya tiene ${ex.length===1?'una reparación':ex.length+' reparaciones'}:</b>`+ex.map(j=>`<div class="jx"><span><b>${esc(j.name)}</b><small><span class="jdp">${esc(deptName(jobDept(j)))}</span> ${j.ot?'· '+esc(j.ot)+' ':''}· ${jobSpaceNames(j)?esc(jobSpaceNames(j).join(', ')):'Toda el área'} · ${esc(jobDates(j))}</small></span><button type="button" class="btn small" data-act="goJobCard" data-id="${esc(j.id)}">Ver</button></div>`).join('')
     +(full?`<p class="jxmsg">Ya hay una reparación de <b>${esc(deptName(dept))}</b> en todos sus espacios. Si es para otra área de trabajo (Mecánico, Refractario…), <b>elige arriba su área de trabajo</b> y podrás crearla en los mismos espacios.</p>`
-      :`<p class="jxmsg">Puedes crear la de <b>${esc(deptName(dept))}</b>${free.length<sp.length?' en: <b>'+esc(free.map(z=>z.name).join(', '))+'</b>':''}. ${ex.some(j=>j.group)?'Se verá junto con las demás en <b>'+esc(ex.find(j=>j.group).group)+'</b>.':'Para verlas juntas, ponles el mismo <b>nombre general</b>.'}</p>`);
+      :`<p class="jxmsg">Puedes crear la de <b>${esc(deptName(dept))}</b>${free.length<sp.length?' en: <b>'+esc(free.map(z=>z.name).join(', '))+'</b>':''}. ${$('#jParo').value?'Se verá adentro de <b>'+esc((L.jobs.get($('#jParo').value)||{}).name||'')+'</b>.':''}</p>`);
   sub.disabled=full}
 function zonePickVal(sel){const box=$(sel);if(!box)return {all:true,zs:[]};const a=box.querySelector('[data-all]');if(a&&a.checked)return {all:true,zs:[]};
   return {all:false,zs:[...box.querySelectorAll('[data-z]:checked')].map(i=>i.dataset.z)}}
@@ -1808,21 +1862,36 @@ $('#jPlant').addEventListener('change',jobPlantChanged);
 $('#jDept').addEventListener('change',()=>{zonePick('#jZones',$('#jPlant').value,null,'',$('#jDept').value);jobExistNote()});
 let extJob=null;
 const jobStart=j=>j.start||(j.createdAt?dayKey(j.createdAt):'');
-function openExt(j){extJob=j;$('#xOt').value=j.ot||'';$('#xGroup').value=j.group||'';$('#jGroups').innerHTML=[...new Set(jobs().map(x=>x.group).filter(Boolean))].map(g=>`<option value="${esc(g)}"></option>`).join('');$('#xInfo').textContent=j.name+(j.end?' · termina el '+fmtDay(j.end):' · sin fecha de terminación');$('#xStart').value=jobStart(j);
+function openExt(j){extJob=j;$('#xOt').value=j.ot||'';$('#xParo').innerHTML=paroOpts(j.paro||'');$('#xInfo').textContent=j.name+(j.end?' · termina el '+fmtDay(j.end):' · sin fecha de terminación');$('#xStart').value=jobStart(j);
   const base=j.end&&j.end>dayKey(Date.now())?j.end:dayKey(Date.now());$('#xEnd').value=plusDays(base,7);$('#xEnd').min=dayKey(Date.now());$('#dlgExt').showModal()}
 $('#xForm').addEventListener('submit',async e=>{e.preventDefault();const v=$('#xEnd').value,st=$('#xStart').value;if(!extJob||!v||!st)return;
   if(v<dayKey(Date.now())){toast('La fecha de terminación debe ser de hoy en adelante.');return}
   if(v<st){toast('La fecha de terminación no puede ser antes de la de inicio.');return}
-  try{await patch('jobs',extJob.id,{start:st,end:v,status:'open',ot:$('#xOt').value.trim(),group:$('#xGroup').value.trim()});$('#dlgExt').close();toast('Fechas guardadas: del '+fmtDay(st)+' al '+fmtDay(v)+'.')}catch(x){}});
+  try{await patch('jobs',extJob.id,{start:st,end:v,status:'open',ot:$('#xOt').value.trim(),paro:$('#xParo').value,group:''});$('#dlgExt').close();toast('Fechas guardadas: del '+fmtDay(st)+' al '+fmtDay(v)+'.')}catch(x){}});
 $('#jForm').addEventListener('submit',async e=>{e.preventDefault();
   const name=$('#jName').value.trim(),p=L.plants.get($('#jPlant').value),start=$('#jStart').value,end=$('#jEnd').value;if(!name||!p||!start||!end)return;
   if(end<start){toast('La fecha de terminación no puede ser antes de la de inicio.');return}
   const zp=zonePickVal('#jZones');if(!zp.all&&!zp.zs.length){toast('Marca al menos un espacio confinado o "Todos los espacios del área".');return}
-  const dept=$('#jDept').value,ot=$('#jOt').value.trim(),grp=$('#jGroup').value.trim();
+  const dept=$('#jDept').value,ot=$('#jOt').value.trim(),paro=$('#jParo').value;
   if((zp.all?spacesOf(p.id).map(z=>z.id):zp.zs).some(z=>zoneTaken(p.id,z,'',dept))){toast('Algunos de esos espacios ya tienen reparación de '+deptName(dept)+'. Marca solo los libres o elige otra área de trabajo.');return}
-  try{const id=uid('j'),row={name,plant:p.id,pName:p.name,start,end,status:'open',createdAt:Date.now()};if(!zp.all)row.zones=zp.zs;if(dept)row.dept=dept==='-'?'General':(deptList().find(([k])=>k===dept)||[0,dept])[1];if(ot)row.ot=ot;if(grp)row.group=grp;await put('jobs',id,row);
+  try{const id=uid('j'),row={name,plant:p.id,pName:p.name,start,end,status:'open',createdAt:Date.now()};if(!zp.all)row.zones=zp.zs;if(dept)row.dept=dept==='-'?'General':(deptList().find(([k])=>k===dept)||[0,dept])[1];if(ot)row.ot=ot;if(paro)row.paro=paro;await put('jobs',id,row);
     for(const v of openVisits().filter(v=>visitPlant(v)===p.id&&(zp.all||zp.zs.includes(v.z))&&(!dept||workerDept(L.workers.get(v.w)||{spec:v.wSpec})===dept)))await put('crew',id+'-'+v.w,{job:id,w:v.w,name:v.wName,at:Date.now()});
     $('#dlgJob').close();toast('Reparación creada. Quien escanee su entrada en '+(zp.all?p.name:zp.zs.map(z=>(L.zones.get(z)||{}).name).join(', '))+' quedará activo en ella.')}catch(x){}});
+// Reparación general: crear y editar
+let editingParo=null,roType='REP';
+function renderRoType(){document.querySelectorAll('#roType .rtype').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===roType))}
+// Etiqueta como la de las áreas (MC4, DEC…): verde = programada, rojo = extraordinaria
+const RCOL={REP:'#4ADE80',REX:'#F87171'};
+const roTag=(r,sm)=>{const t=r&&(r.rtype||r)==='REX'?'REX':'REP',c=RCOL[t];return `<span class="tag ${sm?'s':''}" style="--zc:${c};color:${inkFor(c)}" title="${t==='REX'?'Reparación extraordinaria':'Reparación programada'}">${t}</span>`};
+function openParo(r){const ps=plants();if(!ps.length){toast('Primero agrega un área.');return}editingParo=r||null;
+  $('#roTitle').textContent=r?'Reparación general':'Nueva reparación general';$('#roSave').textContent=r?'Guardar':'Crear reparación general';
+  $('#roPlant').innerHTML=ps.map(p=>{const x=L.sites.get(p.site);return `<option value="${esc(p.id)}">${esc((x?x.name+' › ':'')+p.code+' · '+p.name)}</option>`}).join('');
+  const tk=dayKey(Date.now());$('#roName').value=r?r.name:'';$('#roPlant').value=r?r.plant:(ps.some(p=>p.id===selPlant)?selPlant:ps[0].id);$('#roStart').value=r?r.start:tk;$('#roEnd').value=r?r.end:plusDays(tk,7);$('#roOt').value=r?r.ot||'':'';roType=r&&r.rtype==='REX'?'REX':'REP';renderRoType();
+  $('#dlgParo').showModal()}
+$('#roForm').addEventListener('submit',async e=>{e.preventDefault();const name=$('#roName').value.trim(),p=L.plants.get($('#roPlant').value),start=$('#roStart').value,end=$('#roEnd').value;
+  if(!name||!p||!start||!end)return;if(end<start){toast('La fecha de terminación no puede ser antes de la de inicio.');return}
+  const row={kind:'paro',rtype:roType,name,plant:p.id,pName:p.name,start,end,ot:$('#roOt').value.trim(),status:'open'};
+  try{if(editingParo){await patch('jobs',editingParo.id,row)}else{await put('jobs',uid('r'),{...row,createdAt:Date.now()})}$('#dlgParo').close();toast(editingParo?'Reparación general guardada.':'Reparación general creada. Ahora cada área de trabajo puede agregar adentro su reparación.')}catch(x){}});
 // Cambiar los espacios de una reparación existente (solo administrador)
 let zEditJob=null;
 function openJobZones(j){zEditJob=j;const pid=jobPid(j);$('#zjInfo').textContent=j.name+' · '+deptName(jobDept(j));zonePick('#zjZones',pid,jobZones(j),j.id,jobDept(j));$('#dlgJZ').showModal()}
@@ -1834,7 +1903,7 @@ $('#zjForm').addEventListener('submit',async e=>{e.preventDefault();const j=zEdi
 $('#askYes').addEventListener('click',()=>{$('#dlgAsk').close();const r=askRes;askRes=null;r&&r(true)});
 $('#askNo').addEventListener('click',()=>{$('#dlgAsk').close();const r=askRes;askRes=null;r&&r(false)});
 $('#dlgAsk').addEventListener('cancel',()=>{const r=askRes;askRes=null;r&&r(false)});
-const ADD_FORMS={wForm:()=>!editingW,sForm:()=>!editingS,pForm:()=>!editingP,zForm:()=>!editingZ,jForm:()=>true,iForm:()=>true};
+const ADD_FORMS={roForm:()=>!editingParo,wForm:()=>!editingW,sForm:()=>!editingS,pForm:()=>!editingP,zForm:()=>!editingZ,jForm:()=>true,iForm:()=>true};
 document.addEventListener('submit',async e=>{const fm=e.target;if(isAdmin()||!ADD_FORMS[fm.id]||!ADD_FORMS[fm.id]()||fm.dataset.ok)return;
   e.preventDefault();e.stopImmediatePropagation();
   const ok=await ask('⚠ Revisa antes de guardar','Tu cuenta es de <b>capturista</b>: una vez guardado <b>no podrás modificarlo ni borrarlo</b>. Solo el administrador puede hacerlo.<br><br>¿Los datos están correctos?','Sí, guardar','Revisar otra vez');
@@ -1953,7 +2022,8 @@ const ACT={
   async devSet(b){const uid=b.dataset.uid,dev=b.dataset.dev,st=b.dataset.st,a=L.approvals.get(uid)||{d:{}};
     if(st==='no'&&!await ask('¿Quitar este dispositivo?','Ya no podrá ver ni registrar nada con esa cuenta en ese aparato, y se borrará la información guardada en él.','Sí, quitar','Cancelar'))return;
     try{await put('approvals',uid,{...a,d:{...(a.d||{}),[dev]:st}});toast(st==='ok'?'Dispositivo autorizado.':'Dispositivo bloqueado.')}catch(e){}},
-  newJob(){openJob()},newInsp(){openInsp()},
+  newJob(){openJob()},newParo(){openParo(null)},pickRoType(b){roType=b.dataset.t;renderRoType()},addToParo(b){openJob(b.dataset.id)},editParo(b){const r=L.jobs.get(b.dataset.id);if(r)openParo(r)},
+  async endParo(b){const r=L.jobs.get(b.dataset.id);if(!r)return;if(jobs().some(j=>j.paro===r.id)){toast('Aún hay reparaciones abiertas dentro de '+r.name+'.');return}if(!await ask('¿Terminar la reparación general?',r.name+' dejará de verse en Reparaciones activas. Las bitácoras de sus reparaciones siguen en Bitácora.','Sí, terminar','Cancelar'))return;try{await patch('jobs',r.id,{status:'closed',closedAt:Date.now()});toast('Reparación general terminada.')}catch(x){}},newInsp(){openInsp()},
   async delJob(b){const j=L.jobs.get(b.dataset.id);if(!j)return;
     try{for(const c of crewOf(j.id))await del('crew',c.id);await del('jobs',j.id);toast('Reparación "'+j.name+'" quitada de la lista. Sus registros siguen en la bitácora.')}catch(e){}},
   async delCrew(b){try{await del('crew',b.dataset.id)}catch(e){}},

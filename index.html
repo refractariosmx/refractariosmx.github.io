@@ -1116,7 +1116,17 @@ async function put(col,id,data){const row={...data,id};
   if(col!=='users'){const me=myName();if(me){if(!L[col].has(id)){row.by=me;row.byDev=devLabel();try{row.byEmail=SYNC.user.email||''}catch(e){}}row.upBy=me}}
   try{if(idb)await tx(col,'readwrite',t=>t.objectStore(col).put(row))}catch(e){fail(e);throw e}
   L[col].set(id,row);(col==='users'||col==='approvals'?renderLite():renderAll());fsPush(col,id)}
-async function patch(col,id,data){return put(col,id,{...L[col].get(id),...data})}
+async function patch(col,id,data){const cur=L[col].get(id);if(!cur)return put(col,id,data);
+  const ch={...data};if(col!=='users'){const me=myName();if(me)ch.upBy=me}
+  const row={...cur,...ch,id};
+  try{if(idb)await tx(col,'readwrite',t=>t.objectStore(col).put(row))}catch(e){fail(e);throw e}
+  L[col].set(id,row);(col==='users'||col==='approvals'?renderLite():renderAll());fsMerge(col,id,ch)}
+// Escritura parcial en Firestore: solo los campos indicados
+function fsMerge(col,id,ch){if(!SYNC.cfg)return;if(!SYNC.started){outboxAdd(col,id);syncUI();return}
+  const ref=SYNC.fs.collection(SITE+'/'+col).doc(id);SYNC.pending++;syncUI();
+  ref.set(JSON.parse(JSON.stringify(ch)),{merge:true}).then(()=>{SYNC.pending--;SYNC.err='';SYNC.last=Date.now();syncUI()},
+    e=>{SYNC.pending--;if(e&&e.code==='permission-denied'&&SYNC.user){SYNC.err='';ref.get().then(d=>setLocal(col,id,d.exists?{...d.data(),id}:null),()=>{});toast('Tu cuenta no tiene permiso para ese cambio. Se deshizo en esta tablet.');syncUI();return}
+      SYNC.err=(e&&e.code)||'error';outboxAdd(col,id);syncUI()})}
 async function del(col,id){
   try{if(idb)await tx(col,'readwrite',t=>t.objectStore(col).delete(id))}catch(e){fail(e);throw e}
   L[col].delete(id);renderAll();fsPush(col,id)}
@@ -1191,8 +1201,10 @@ async function closeVisit(v,via){
   const now=Date.now(),rest=selRest,data={out:now,open:false,viaOut:via,outBy:myName(),outDev:myName()?devLabel():'',restMin:rest,restEnd:rest?now+rest*60000:0,restDone:false,restAck:0};
   await patch('visits',v.id,data);beep(false);return {t:now,rest,restEnd:data.restEnd}}
 async function addToJob(j,w){const id=j.id+'-'+w.id;if(!L.crew.has(id))await put('crew',id,{job:j.id,w:w.id,name:w.name,at:Date.now()})}
+const SAFE_OUT_MS=3*60000; // salida dentro de los primeros 3 min: pedir confirmación
 async function toggle(w,via){
   const open=openVisits().find(v=>v.w===w.id),now=Date.now();
+  if(open&&now-open.in<SAFE_OUT_MS&&!(await ask('¿Registrar la SALIDA de '+w.name+'?',esc(w.name)+' entró hace apenas <b>'+dur(now-open.in)+'</b> (a '+esc(open.zName)+(open.by?', registró '+esc(open.by):'')+'). Si el casco se volvió a leer por accidente, toca "No, sigue adentro".','Sí, registrar salida','No, sigue adentro')))return {kind:'err',title:'Sigue adentro',msg:w.name+' sigue adentro de '+open.zName+'. No se registró la salida.'};
   if(open){const r=await closeVisit(open,via);return {kind:'out',w,v:open,t:r.t,d:r.t-open.in,lim:visitLimit(open),rest:r.rest,restEnd:r.restEnd}}
   const z=L.zones.get(selZone),p=z&&L.plants.get(z.plant);
   if(!z||!p)return {kind:'err',title:'Elige el espacio',msg:'La clave de '+w.name+' es correcta. Toca primero la planta, el área y el espacio confinado donde va a entrar (pasos 1, 2 y 3) y vuelve a escanear.'};
@@ -1214,7 +1226,8 @@ async function toggle(w,via){
 async function handleCode(code,via){
   code=String(code).trim();if(!code)return;
   const now=Date.now();
-  if(code===lastScan.code&&now-lastScan.t<4000)return;
+  if(code===lastScan.code&&now-lastScan.t<6000)return;
+  if($('#dlgAsk').open)return;
   lastScan={code,t:now};
   const w=findWorker(code);
   if(!w){showResult({kind:'err',title:'Clave desconocida',msg:'Esta clave no está registrada: '+code.slice(0,40)});return}
@@ -1968,7 +1981,7 @@ function camLoop(t){
   const x=scanCv.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0,scanCv.width,scanCv.height);
   const r=jsQR(x.getImageData(0,0,scanCv.width,scanCv.height).data,scanCv.width,scanCv.height,{inversionAttempts:'dontInvert'});
   if(!r||!r.data)return;
-  const now=Date.now(),same=r.data===camSeen.code&&now-camSeen.last<3000;
+  const now=Date.now(),same=r.data===camSeen.code&&now-camSeen.last<5000;
   camSeen={code:r.data,last:now};
   if(!same){lastScan={code:'',t:0};handleCode(r.data,'qr')}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)camStop()});
@@ -2134,16 +2147,19 @@ function fsPush(col,id){
 }
 async function setLocal(col,id,row){try{if(idb)await tx(col,'readwrite',t=>row?t.objectStore(col).put(row):t.objectStore(col).delete(id))}catch(e){}
   if(row)L[col].set(id,row);else L[col].delete(id);renderAll()}
+const stable=o=>o&&typeof o==='object'?(Array.isArray(o)?'['+o.map(stable).join(',')+']':'{'+Object.keys(o).sort().map(k=>JSON.stringify(k)+':'+stable(o[k])).join(',')+'}'):JSON.stringify(o===undefined?null:o);
 async function onRemote(col,snap){
-  let changed=false;
+  const puts=[],dels=[];
   for(const ch of snap.docChanges()){
     if(ch.doc.metadata.hasPendingWrites)continue;
     const id=ch.doc.id;
-    try{
-      if(ch.type==='removed'){if(L[col].has(id)){if(idb)await tx(col,'readwrite',t=>t.objectStore(col).delete(id));L[col].delete(id);changed=true}}
-      else{const row={...ch.doc.data(),id};if(idb)await tx(col,'readwrite',t=>t.objectStore(col).put(row));L[col].set(id,row);changed=true}
-    }catch(e){}
+    if(ch.type==='removed'){if(L[col].has(id))dels.push(id)}
+    else{const row={...ch.doc.data(),id},cur=L[col].get(id);if(!cur||stable(cur)!==stable(row))puts.push(row)}
   }
+  const changed=puts.length+dels.length>0;
+  if(changed){try{if(idb)await tx(col,'readwrite',t=>{const st=t.objectStore(col);for(const r of puts)st.put(r);for(const i of dels)st.delete(i)})}catch(e){}
+    for(const r of puts)L[col].set(r.id,r);for(const i of dels)L[col].delete(i)}
+  if(col==='users'&&!snap.metadata.fromCache)SYNC.userReady=true;
   if(!snap.metadata.fromCache){
     SYNC.err='';SYNC.last=Date.now();
     const k='ec.seed.'+SYNC.cfg.projectId+'.'+col;
@@ -2155,7 +2171,7 @@ async function onRemote(col,snap){
 let dataStarted=false;
 function ownDoc(col){const uid=SYNC.user.uid;for(const id of [...L[col].keys()])if(id!==uid)setLocal(col,id,null);
   unsubs.push(SYNC.fs.collection(SITE+'/'+col).doc(uid).onSnapshot({includeMetadataChanges:true},async d=>{
-    if(d.metadata.hasPendingWrites)return;if(d.exists)await setLocal(col,uid,{...d.data(),id:uid});else if(col==='approvals'&&!d.metadata.fromCache)await setLocal(col,uid,null);
+    if(d.metadata.hasPendingWrites)return;if(col==='users'&&!d.metadata.fromCache)SYNC.userReady=true;if(d.exists)await setLocal(col,uid,{...d.data(),id:uid});else if(col==='approvals'&&!d.metadata.fromCache)await setLocal(col,uid,null);
     SYNC.err='';if(col==='approvals')afterApproval(d.metadata.fromCache);syncUI()},e=>{}))}
 function startData(){if(dataStarted||!SYNC.started)return;dataStarted=true;
   const cutoff=Date.now()-45*864e5,adm=isAdmin();
@@ -2190,7 +2206,10 @@ async function userPatch(uid,patch,delDev){const cur=L.users.get(uid)||{id:uid};
   L.users.set(uid,m);renderLite();
   if(SYNC.fs&&SYNC.started){const ref=SYNC.fs.collection(SITE+'/users').doc(uid);
     (delDev?ref.update({['devices.'+delDev]:firebase.firestore.FieldValue.delete()}):ref.set(JSON.parse(JSON.stringify({...patch,id:uid})),{merge:true})).catch(()=>{})}}
-async function touchUser(){if(!SYNC.user)return;const uid=SYNC.user.uid,u=L.users.get(uid);
+let touchWait=0;
+async function touchUser(){if(!SYNC.user)return;const uid=SYNC.user.uid,u0=L.users.get(uid),m0=u0&&u0.devices&&u0.devices[devId()];
+  if(!(m0&&m0.who)&&!SYNC.userReady&&touchWait<20){touchWait++;setTimeout(touchUser,1500);return}
+  const u=L.users.get(uid);
   const mine=u&&u.devices&&u.devices[devId()];
   if(!u||!u.name||!(mine&&mine.who)){if(!$('#dlgName').open){renMode=null;nameDlgTxt();$('#nName').value='';$('#dlgName').showModal()}if(!u||!u.name)return}
   const id=devId(),now=Date.now(),ds={...(u.devices||{})},cur=ds[id];
@@ -2214,7 +2233,7 @@ function markOff(){try{if(!SYNC.user)return;const uid=SYNC.user.uid,u=L.users.ge
   userPatch(uid,{lastSeen:now,devices:{[id]:{last:now,off:now}}}).catch(()=>{})}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!SYNC.user)return;if(document.visibilityState==='visible'){touchT=0;touchUser()}else markOff()});
 addEventListener('pagehide',markOff);
-function syncStop(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];SYNC.started=false;dataStarted=false;applyLock()}
+function syncStop(){SYNC.userReady=false;touchWait=0;unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];SYNC.started=false;dataStarted=false;applyLock()}
 function syncState(){
   if(SYNC.err==='sdk')return ['warn','Sincronización no disponible'];
   if(!SYNC.auth)return ['','Sincronización: cargando'];

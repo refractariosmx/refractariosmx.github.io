@@ -1197,13 +1197,27 @@ function activeRestOf(wid){return restsNow().find(v=>v.w===wid)}
 
 /* ---------- entrada / salida ---------- */
 function findWorker(code){const id=String(code).trim().toUpperCase().replace(/^EC1:/,'');return L.workers.get(id)}
+// Si una persona tiene una entrada abierta y DESPUÉS tiene otro registro, esa entrada no pudo seguir abierta:
+// se cierra sola a la hora del siguiente registro y queda marcada como "Salida automática".
+let orphanBusy=false;
+async function fixOrphans(){if(orphanBusy||!SYNC.user)return;orphanBusy=true;
+  try{const byW=new Map();for(const v of L.visits.values()){if(!v.w)continue;if(!byW.has(v.w))byW.set(v.w,[]);byW.get(v.w).push(v)}
+    for(const vs of byW.values()){const op=vs.filter(v=>v.open);if(!op.length)continue;
+      for(const v of op){const nx=vs.filter(x=>x.id!==v.id&&x.in>v.in).sort((a,b)=>a.in-b.in)[0];
+        if(nx)await patch('visits',v.id,{open:false,out:nx.in,viaOut:'auto',autoOut:true,outBy:'Salida automática',outDev:'',restMin:0,restEnd:0,restDone:true})}}}
+  catch(e){}finally{orphanBusy=false}}
 async function closeVisit(v,via){
-  const now=Date.now(),rest=selRest,data={out:now,open:false,viaOut:via,outBy:myName(),outDev:myName()?devLabel():'',restMin:rest,restEnd:rest?now+rest*60000:0,restDone:false,restAck:0};
+  const now=Date.now(),rest=selRest,data={out:now,open:false,autoOut:false,viaOut:via,outBy:myName(),outDev:myName()?devLabel():'',restMin:rest,restEnd:rest?now+rest*60000:0,restDone:false,restAck:0};
   await patch('visits',v.id,data);beep(false);return {t:now,rest,restEnd:data.restEnd}}
 async function addToJob(j,w){const id=j.id+'-'+w.id;if(!L.crew.has(id))await put('crew',id,{job:j.id,w:w.id,name:w.name,at:Date.now()})}
 const SAFE_OUT_MS=3*60000; // salida dentro de los primeros 3 min: pedir confirmación
+async function cloudOpen(w){if(!SYNC.fs||!SYNC.started||!navigator.onLine)return;
+  try{const q=await Promise.race([SYNC.fs.collection(SITE+'/visits').where('w','==',w.id).where('open','==',true).get(),new Promise(r=>setTimeout(()=>r(null),2500))]);
+    if(!q||q.empty)return;const puts=[];q.docs.forEach(d=>{if(d.metadata&&d.metadata.hasPendingWrites)return;const row={...d.data(),id:d.id},cur=L.visits.get(d.id);if(!cur||cur.open!==row.open)puts.push(row)});
+    if(puts.length){try{if(idb)await tx('visits','readwrite',t=>{const st=t.objectStore('visits');puts.forEach(r=>st.put(r))})}catch(e){}puts.forEach(r=>L.visits.set(r.id,r))}}catch(e){}}
 async function toggle(w,via){
-  const open=openVisits().find(v=>v.w===w.id),now=Date.now();
+  if(!openVisits().some(v=>v.w===w.id))await cloudOpen(w);
+  const open=openVisits().filter(v=>v.w===w.id).sort((a,b)=>b.in-a.in)[0],now=Date.now();
   if(open&&now-open.in<SAFE_OUT_MS&&!(await ask('¿Registrar la SALIDA de '+w.name+'?',esc(w.name)+' entró hace apenas <b>'+dur(now-open.in)+'</b> (a '+esc(open.zName)+(open.by?', registró '+esc(open.by):'')+'). Si el casco se volvió a leer por accidente, toca "No, sigue adentro".','Sí, registrar salida','No, sigue adentro')))return {kind:'err',title:'Sigue adentro',msg:w.name+' sigue adentro de '+open.zName+'. No se registró la salida.'};
   if(open){const r=await closeVisit(open,via);return {kind:'out',w,v:open,t:r.t,d:r.t-open.in,lim:visitLimit(open),rest:r.rest,restEnd:r.restEnd}}
   const z=L.zones.get(selZone),p=z&&L.plants.get(z.plant);
@@ -1314,7 +1328,7 @@ function checkAlerts(){
 let migT;
 let userTap=0;document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('summary'))userTap=Date.now()},true);
 const byUser=()=>Date.now()-userTap<1000;
-const renderLite=()=>{renderHeader();renderAlerts();renderLog();applyLock()};
+const renderLite=()=>{renderHeader();renderAlerts();if(logMode==='users')renderLog();else{const uc=$('#usersChip'),adm=isAdmin()&&L.users.size>0;if(uc){uc.hidden=!adm;if(adm){const pc=pendingDevs();const h='Quién usa la app'+(pc?` <small class="pbadge">${pc}</small>`:'');if(uc.innerHTML!==h)uc.innerHTML=h}}}applyLock()};
 function renderAll(){renderHeader();renderBoard();renderRests();renderAlerts();renderScanSetup();renderJobs();renderCards();renderPlants();renderLog();
   $('#notifBtn').hidden=!('Notification' in window)||Notification.permission!=='default';
   if(ready){clearTimeout(migT);migT=setTimeout(migrate,300)}}
@@ -1570,9 +1584,9 @@ let logMode=ls('ec.logmode')||'job';
 function rowHtml(v){const lim=visitLimit(v);
   return `<tr><td>${esc(v.wName)}</td><td>${typeBadge(typeOf(v),'s')} ${typeName(typeOf(v))}</td><td>${esc(specOf(v))}</td><td>${esc(siteName(v))}</td><td>${zLabel(v.z,v.zName,visitPlant(v),v.pName)}</td><td>${esc(v.jobName||'')}</td><td>${fmtD(v.in)}</td><td class="num">${fmtT(v.in)}</td>
      <td class="num">${v.open?'':fmtT(v.out)}</td><td class="num">${v.open?'':dur(v.out-v.in)}</td><td>${regName(lim)}</td>
-     <td>${exceeded(v)?'<span class="pill over">Excedió</span>':v.open?'<span class="pill in">Adentro</span>':'En tiempo'}</td>
+     <td>${v.autoOut?'<span class="pill warn" title="Tenía otra entrada después; se cerró a la hora de esa entrada.">Salida automática</span>':exceeded(v)?'<span class="pill over">Excedió</span>':v.open?'<span class="pill in">Adentro</span>':'En tiempo'}</td>
      <td>${v.restMin?v.restMin+' min':''}</td>
-     <td>${v.via==='qr'?'QR':'Manual'}${!v.open&&v.viaOut&&v.viaOut!==v.via?' / '+(v.viaOut==='qr'?'QR':'Manual'):''}</td>
+     <td>${v.via==='qr'?'QR':'Manual'}${!v.open&&v.viaOut&&v.viaOut!==v.via?' / '+(v.viaOut==='qr'?'QR':v.viaOut==='auto'?'Automática':'Manual'):''}</td>
      <td>${esc(whoTxt(v,isAdmin()))}</td></tr>`}
 const whoTxt=(v,dev)=>{const a=v.by?v.by+(dev&&v.byDev?' ('+v.byDev+')':''):'',b=v.outBy?v.outBy+(dev&&v.outDev?' ('+v.outDev+')':''):'';return !a&&!b?'':a===b||!b?a:(a||'?')+' / '+b};
 const tableHtml=rows=>`<table><thead><tr><th>Persona</th><th>Tipo</th><th>Área de trabajo</th><th>Planta</th><th>Área · espacio</th><th>Reparación</th><th>Día</th><th>Entrada</th><th>Salida</th><th class="num">Tiempo adentro</th><th>Régimen</th><th>Estado</th><th>Descanso</th><th>Registro</th><th>Registró (usuario)</th></tr></thead><tbody>${rows.map(rowHtml).join('')}</tbody></table>`;
@@ -1599,6 +1613,11 @@ function renderUsers(){const el=$('#usersPanel');if(!el)return;const show=isAdmi
         <div class="udevs">${ds.length?ds.map(d=>{const on=devOn(d,now),me=d.id===devId()&&u.id===SYNC.user.uid;const dn=devCnt.get(d.name)||0;return `<div class="udev"><span class="dot ${on?'on':''}"></span><span class="uwho"><b>${esc(d.who||'Sin nombre')}</b><small>${esc(d.name||d.id)} · ${dn} ${dn===1?'registro':'registros'}</small></span>${(()=>{if(adm)return '<span class="dst ok">Administrador</span>';const a=L.approvals.get(u.id),st=a&&a.d&&a.d[d.id];return st==='ok'?'<span class="dst ok">Autorizado</span>':st==='no'?'<span class="dst no">Bloqueado</span>':'<span class="dst pend">Pendiente</span>'})()}<span class="muted">${on?'<b style="color:var(--safe)">En uso ahora</b>':'Último uso '+fmtD(d.last)+' '+fmtHM(d.last)} · desde ${fmtD(d.first)}</span>
         ${adm?'':(()=>{const a=L.approvals.get(u.id),st=a&&a.d&&a.d[d.id];return st==='ok'?`<button type="button" class="btn small danger" data-act="devSet" data-uid="${esc(u.id)}" data-dev="${esc(d.id)}" data-st="no">Bloquear</button>`:`<button type="button" class="btn small primary" data-act="devSet" data-uid="${esc(u.id)}" data-dev="${esc(d.id)}" data-st="ok">Autorizar</button>${st==='no'?'':`<button type="button" class="btn small danger" data-act="devSet" data-uid="${esc(u.id)}" data-dev="${esc(d.id)}" data-st="no">Rechazar</button>`}`})()}<button type="button" class="btn small" data-act="devRename" data-uid="${esc(u.id)}" data-dev="${esc(d.id)}">Cambiar nombre</button>${on||me?'':`<button type="button" class="btn small" data-act="devDel" data-uid="${esc(u.id)}" data-dev="${esc(d.id)}">Quitar de la lista</button>`}</div>`}).join(''):'<p class="muted">Sin dispositivos registrados todavía.</p>'}</div></details>`}).join('')}</div>`)+'</div></details>'}).join('')}`}
 document.addEventListener('toggle',e=>{const d=e.target,k=d&&d.dataset&&d.dataset.uk;if(!k||!d.closest('#usersPanel'))return;if(d.open){uOpen.add(k);if(k==='g0'||k==='g1'){const o=k==='g0'?'g1':'g0';uOpen.delete(o);const x=document.querySelector('#usersPanel [data-uk="'+o+'"]');if(x)x.open=false}}else uOpen.delete(k)},true);
+const logOpen=new Set();
+document.addEventListener('toggle',e=>{const d=e.target;if(!d||!d.dataset||!d.dataset.lk||!d.closest('#log'))return;if(d.open)logOpen.add(d.dataset.lk);else logOpen.delete(d.dataset.lk)},true);
+// Guarda/recupera cuánto se había desplazado cada tabla (para que no "brinque" al actualizarse)
+function logKeep(){const m=new Map();document.querySelectorAll('#log [data-tw]').forEach(t=>m.set(t.dataset.tw,[t.scrollLeft,t.scrollTop]));return m}
+function logRestore(m){if(!m)return;document.querySelectorAll('#log [data-tw]').forEach(t=>{const v=m.get(t.dataset.tw);if(v){t.scrollLeft=v[0];t.scrollTop=v[1]}})}
 function renderLog(){
   const adm=isAdmin()&&L.users.size>0,uc=$('#usersChip');uc.hidden=!adm;
   if(adm){const pc=pendingDevs();uc.innerHTML='Quién usa la app'+(pc?` <small class="pbadge">${pc}</small>`:'')}
@@ -1610,7 +1629,8 @@ function renderLog(){
   $('#sendBtn').textContent=d?'Enviar bitácora del '+fmtD(new Date(d+'T12:00').getTime()):'Enviar bitácora completa';
   document.querySelectorAll('#logModes .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===logMode));
   if(!rows.length){el.innerHTML=`<div class="empty panel">${ready?'No hay registros'+(d?' en ese día.':' todavía. Aparecen aquí al escanear el primer casco.'):'Cargando…'}</div>`;return}
-  if(logMode==='all'){el.innerHTML=`<div class="panel tablewrap">${tableHtml(rows)}</div>`;return}
+  const keep=logKeep();
+  if(logMode==='all'){el.innerHTML=`<div class="panel tablewrap" data-tw="all">${tableHtml(rows)}</div>`;logRestore(keep);return}
   el.innerHTML=`<div class="jlog">${jobGroups(rows).map(({k,vs,j})=>{
     const ppl=new Set(vs.map(v=>v.w)).size,tot=vs.reduce((a,v)=>a+((v.open?Date.now():v.out)-v.in),0),exc=vs.filter(exceeded).length,ins=vs.filter(v=>v.open).length;
     return `<section class="panel jgroup"><header><div><h3>${esc(j?j.name:k?(vs[0].jobName||'Reparación eliminada'):'Sin reparación')}</h3>
@@ -1618,7 +1638,8 @@ function renderLog(){
         <button type="button" class="btn small primary" data-act="sendJobLog" data-id="${esc(k)}">Enviar bitácora</button></header>
       <div class="jsum"><div><b class="num">${ppl}</b><span>personas</span></div><div><b class="num">${vs.length}</b><span>ingresos</span></div><div><b class="num">${hh(tot)}</b><span>horas hombre trabajadas</span></div><div><b class="num" style="${exc?'color:var(--danger)':''}">${exc}</b><span>excedieron su tiempo</span></div>${ins?`<div><b class="num" style="color:var(--safe)">${ins}</b><span>adentro ahora</span></div>`:''}</div>
       <div class="jdept">${deptStats(vs).map(d=>`<div style="--sc:${specColor(d.label)}"><b>${esc(d.label)}</b> · ${d.ppl} ${d.ppl===1?'persona':'personas'} (${d.P} P · ${d.C} C) · ${d.n} ingresos · <span class="num">${hh(d.tot)} HH</span>${d.exc?` · <b style="color:var(--danger)">${d.exc} excedieron</b>`:''}${d.ins?` · <b style="color:var(--safe)">${d.ins} adentro</b>`:''}</div>`).join('')}</div>
-      <details><summary>Ver los ${vs.length} registros</summary><div class="tablewrap">${tableHtml(vs)}</div></details></section>`}).join('')}</div>`;
+      <details data-lk="${esc(k||'-')}" ${logOpen.has(k||'-')?'open':''}><summary>Ver los ${vs.length} registros</summary><div class="tablewrap" data-tw="${esc(k||'-')}">${tableHtml(vs)}</div></details></section>`}).join('')}</div>`;
+  logRestore(keep);
 }
 function csvFor(rows,fname){const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
   const out=[['Persona','Tipo','Área de trabajo','Supervisor','Clave','Planta','Área','Espacio confinado','Reparación','Fecha','Entrada','Salida','Minutos adentro','Régimen','Excedió','Descanso (min)','Registro','Registró entrada','Registró salida']].concat(rows.map(v=>[v.wName,typeName(typeOf(v)),specOf(v),v.supName||'',v.w,siteName(v),plantName(v),v.zName,v.jobName||'',dayKey(v.in),fmtT(v.in),v.open?'':fmtT(v.out),v.open?'':((v.out-v.in)/60000).toFixed(1),regName(visitLimit(v)),exceeded(v)?'Sí':'No',v.restMin||'',v.via==='qr'?'QR':'Manual',v.by||'',v.outBy||'']));
@@ -2166,6 +2187,7 @@ async function onRemote(col,snap){
     if(!ls(k)){ls(k,'1');const ids=new Set(snap.docs.map(d=>d.id));for(const id of [...L[col].keys()])if(!ids.has(id))fsPush(col,id)}
   }
   if(changed)(col==='users'||col==='approvals'?renderLite():renderAll());
+  if(col==='visits'&&changed)setTimeout(fixOrphans,800);
   syncUI();
 }
 let dataStarted=false;
@@ -2287,6 +2309,7 @@ addEventListener('appinstalled',()=>{$('#installBtn').hidden=true});
   const v=ls('ec.view');setView(VIEWS.includes(v)?v:'adentro');
   showResult(null);renderAll();tick();setInterval(tick,1000);netState();
   try{idb=await openDB();await loadAll()}catch(e){idb=null;$('#bLocal').hidden=false}
+  setTimeout(fixOrphans,4000);
   ready=true;applyRole();renderAll();if(ls('ec.lock'))$('#lockScr').hidden=false;
   syncInit();
   setTimeout(()=>{if(navigator.onLine!==false)ensurePdfLib().catch(()=>{})},4000);

@@ -1210,7 +1210,8 @@ async function closeVisit(v,via){
   const now=Date.now(),rest=selRest,data={out:now,open:false,autoOut:false,viaOut:via,outBy:myName(),outDev:myName()?devLabel():'',restMin:rest,restEnd:rest?now+rest*60000:0,restDone:false,restAck:0};
   await patch('visits',v.id,data);beep(false);return {t:now,rest,restEnd:data.restEnd}}
 async function addToJob(j,w){const id=j.id+'-'+w.id;if(!L.crew.has(id))await put('crew',id,{job:j.id,w:w.id,name:w.name,at:Date.now()})}
-const SAFE_OUT_MS=3*60000; // salida dentro de los primeros 3 min: pedir confirmación
+const SAFE_OUT_MS=3*60000,SAFE_IN_MS=2*60000; // salida en los primeros 3 min / nueva entrada 2 min después de salir: pedir confirmación
+const APP_VER='v74'; // salida dentro de los primeros 3 min: pedir confirmación
 async function cloudOpen(w){if(!SYNC.fs||!SYNC.started||!navigator.onLine)return;
   try{const q=await Promise.race([SYNC.fs.collection(SITE+'/visits').where('w','==',w.id).where('open','==',true).get(),new Promise(r=>setTimeout(()=>r(null),2500))]);
     if(!q||q.empty)return;const puts=[];q.docs.forEach(d=>{if(d.metadata&&d.metadata.hasPendingWrites)return;const row={...d.data(),id:d.id},cur=L.visits.get(d.id);if(!cur||cur.open!==row.open)puts.push(row)});
@@ -1229,6 +1230,9 @@ async function toggle(w,via){
     return {kind:'err',title:'Sin reparación activa',msg:'No hay una reparación activa para '+z.name+' en '+p.name+(fut?' (la reparación '+fut.name+' empieza el '+fmtDay(fut.start)+')':'')+'. Crea o inicia una en Reparaciones y vuelve a escanear el casco de '+w.name+'.'}}
   if(certExpired(w))return {kind:'err',title:'Acceso bloqueado',msg:w.name+' tiene vencida su capacitación de espacios confinados (venció el '+w.cert+'). No puede entrar hasta renovarla y actualizar la fecha en Personal.'};
   if(bpBlocked(w))return {kind:'err',title:'Acceso bloqueado',msg:w.name+' está como NO APTO en su chequeo de presión arterial (carnet médico). No puede entrar hasta tener un chequeo apto y actualizarlo en Personal.'};
+  {const last=visits().filter(v=>v.w===w.id&&!v.open&&v.out&&!v.autoOut).sort((a,b)=>b.out-a.out)[0];
+   if(last&&now-last.out<SAFE_IN_MS&&!(await ask('¿Registrar la ENTRADA de '+w.name+' otra vez?',esc(w.name)+' acaba de <b>salir</b> hace '+dur(now-last.out)+' (de '+esc(last.zName)+'). Si el casco se volvió a leer por accidente, toca "No, ya salió".','Sí, registrar entrada','No, ya salió')))
+     return {kind:'err',title:'Ya salió',msg:w.name+' sigue afuera. No se registró una nueva entrada.'}}
   const rest=activeRestOf(w.id);let restWarn='';
   if(rest){if(now<rest.restEnd)restWarn='Entró antes de terminar su descanso: le faltaban '+dur(rest.restEnd-now)+'.';await patch('visits',rest.id,{restDone:true})}
   const st=L.sites.get(p.site),j=jobForZone(p.id,z.id,w),lim=selReg,v={w:w.id,wName:w.name,wCo:w.company||'',wType:w.type||'',wSpec:w.spec||'',supName:supOf(w),s:p.site||'',sName:st?st.name:'',p:p.id,pName:p.name,z:z.id,zName:z.name,in:now,out:0,open:true,via,lim,job:j?j.id:'',jobName:j?j.name:''};
@@ -1237,15 +1241,17 @@ async function toggle(w,via){
   beep(true);
   return {kind:'in',w,v,t:now,lim,job:j,warn:[restWarn,jobExpired(j)?'La reparación '+j.name+' venció el '+fmtDay(j.end)+'. Extiéndela o ciérrala.':'',w.cert?'':'Sin fecha de capacitación de espacios confinados registrada. Verifícala.',w.bp==='chequeo'?'Requiere chequeo de presión arterial. Revisa su carnet médico.':''].filter(Boolean).join(' ')};
 }
+const scanBusy=new Set();const lastDone=new Map(),QUIET_MS=20000; // 20 s sin volver a leer el mismo casco después de registrarlo
 async function handleCode(code,via){
   code=String(code).trim();if(!code)return;
   const now=Date.now();
   if(code===lastScan.code&&now-lastScan.t<6000)return;
   if($('#dlgAsk').open)return;
+  {const k=String(code).trim().toUpperCase().replace(/^EC1:/,'');if(scanBusy.has(k))return;const t=lastDone.get(k);if(t&&now-t<QUIET_MS){toast('Ese casco ya se registró hace '+Math.round((now-t)/1000)+' s. Retíralo de la cámara.');return}}
   lastScan={code,t:now};
   const w=findWorker(code);
   if(!w){showResult({kind:'err',title:'Clave desconocida',msg:'Esta clave no está registrada: '+code.slice(0,40)});return}
-  try{showResult(await toggle(w,via))}catch(e){showResult({kind:'err',msg:'No se pudo guardar el registro.'})}
+  scanBusy.add(w.id);try{const r=await toggle(w,via);if(r&&(r.kind==='in'||r.kind==='out'))lastDone.set(w.id,Date.now());showResult(r)}catch(e){showResult({kind:'err',msg:'No se pudo guardar el registro.'})}finally{scanBusy.delete(w.id)}
 }
 let flashT;
 function hideFlash(){clearTimeout(flashT);$('#flash').hidden=true}
@@ -1610,7 +1616,7 @@ function renderUsers(){const el=$('#usersPanel');if(!el)return;const show=isAdmi
       return `<details class="ucard ${act.length>1?'warn':''}" data-uk="u:${esc(u.id)}" ${uo('u:'+u.id)}><summary>
         <div><b>${esc(u.email||u.name||'(sin correo)')}</b><small>${adm?'Administrador':'Capturista'} · ${(()=>{const ws=[...new Set(ds.map(d=>d.who).filter(Boolean))];return ws.length?esc(ws.join(', ')):'sin nombres aún'})()}</small></div>
         <span class="pill ${act.length>1?'over':ds.length>1?'warn':''}">${act.length>1?act.length+' en uso a la vez':ds.length+' '+(ds.length===1?'dispositivo':'dispositivos')}</span></summary>
-        <div class="udevs">${ds.length?ds.map(d=>{const on=devOn(d,now),me=d.id===devId()&&u.id===SYNC.user.uid;const dn=devCnt.get(d.name)||0;return `<div class="udev"><span class="dot ${on?'on':''}"></span><span class="uwho"><b>${esc(d.who||'Sin nombre')}</b><small>${esc(d.name||d.id)} · ${dn} ${dn===1?'registro':'registros'}</small></span>${(()=>{if(adm)return '<span class="dst ok">Administrador</span>';const a=L.approvals.get(u.id),st=a&&a.d&&a.d[d.id];return st==='ok'?'<span class="dst ok">Autorizado</span>':st==='no'?'<span class="dst no">Bloqueado</span>':'<span class="dst pend">Pendiente</span>'})()}<span class="muted">${on?'<b style="color:var(--safe)">En uso ahora</b>':'Último uso '+fmtD(d.last)+' '+fmtHM(d.last)} · desde ${fmtD(d.first)}</span>
+        <div class="udevs">${ds.length?ds.map(d=>{const on=devOn(d,now),me=d.id===devId()&&u.id===SYNC.user.uid;const dn=devCnt.get(d.name)||0;return `<div class="udev"><span class="dot ${on?'on':''}"></span><span class="uwho"><b>${esc(d.who||'Sin nombre')}</b><small>${esc(d.name||d.id)} · ${dn} ${dn===1?'registro':'registros'} · ${d.ver?'versión '+esc(String(d.ver).replace('v','')):'versión antigua'}</small></span>${d.ver!==APP_VER?`<span class="pill warn" title="Este dispositivo no tiene la versión más nueva. Ábrelo y recarga la app para actualizarlo.">Desactualizado</span>`:''}${(()=>{if(adm)return '<span class="dst ok">Administrador</span>';const a=L.approvals.get(u.id),st=a&&a.d&&a.d[d.id];return st==='ok'?'<span class="dst ok">Autorizado</span>':st==='no'?'<span class="dst no">Bloqueado</span>':'<span class="dst pend">Pendiente</span>'})()}<span class="muted">${on?'<b style="color:var(--safe)">En uso ahora</b>':'Último uso '+fmtD(d.last)+' '+fmtHM(d.last)} · desde ${fmtD(d.first)}</span>
         ${adm?'':(()=>{const a=L.approvals.get(u.id),st=a&&a.d&&a.d[d.id];return st==='ok'?`<button type="button" class="btn small danger" data-act="devSet" data-uid="${esc(u.id)}" data-dev="${esc(d.id)}" data-st="no">Bloquear</button>`:`<button type="button" class="btn small primary" data-act="devSet" data-uid="${esc(u.id)}" data-dev="${esc(d.id)}" data-st="ok">Autorizar</button>${st==='no'?'':`<button type="button" class="btn small danger" data-act="devSet" data-uid="${esc(u.id)}" data-dev="${esc(d.id)}" data-st="no">Rechazar</button>`}`})()}<button type="button" class="btn small" data-act="devRename" data-uid="${esc(u.id)}" data-dev="${esc(d.id)}">Cambiar nombre</button>${on||me?'':`<button type="button" class="btn small" data-act="devDel" data-uid="${esc(u.id)}" data-dev="${esc(d.id)}">Quitar de la lista</button>`}</div>`}).join(''):'<p class="muted">Sin dispositivos registrados todavía.</p>'}</div></details>`}).join('')}</div>`)+'</div></details>'}).join('')}`}
 document.addEventListener('toggle',e=>{const d=e.target,k=d&&d.dataset&&d.dataset.uk;if(!k||!d.closest('#usersPanel'))return;if(d.open){uOpen.add(k);if(k==='g0'||k==='g1'){const o=k==='g0'?'g1':'g0';uOpen.delete(o);const x=document.querySelector('#usersPanel [data-uk="'+o+'"]');if(x)x.open=false}}else uOpen.delete(k)},true);
 const logOpen=new Set();
@@ -2170,12 +2176,14 @@ async function setLocal(col,id,row){try{if(idb)await tx(col,'readwrite',t=>row?t
   if(row)L[col].set(id,row);else L[col].delete(id);renderAll()}
 const stable=o=>o&&typeof o==='object'?(Array.isArray(o)?'['+o.map(stable).join(',')+']':'{'+Object.keys(o).sort().map(k=>JSON.stringify(k)+':'+stable(o[k])).join(',')+'}'):JSON.stringify(o===undefined?null:o);
 async function onRemote(col,snap){
-  const puts=[],dels=[];
+  const puts=[],dels=[],fixBack=[];
   for(const ch of snap.docChanges()){
     if(ch.doc.metadata.hasPendingWrites)continue;
     const id=ch.doc.id;
     if(ch.type==='removed'){if(L[col].has(id))dels.push(id)}
-    else{const row={...ch.doc.data(),id},cur=L[col].get(id);if(!cur||stable(cur)!==stable(row))puts.push(row)}
+    else{const row={...ch.doc.data(),id},cur=L[col].get(id);
+      if(col==='visits'&&cur&&!cur.open&&cur.out&&row.open){fixBack.push(cur);continue}
+      if(!cur||stable(cur)!==stable(row))puts.push(row)}
   }
   const changed=puts.length+dels.length>0;
   if(changed){try{if(idb)await tx(col,'readwrite',t=>{const st=t.objectStore(col);for(const r of puts)st.put(r);for(const i of dels)st.delete(i)})}catch(e){}
@@ -2188,6 +2196,7 @@ async function onRemote(col,snap){
   }
   if(changed)(col==='users'||col==='approvals'?renderLite():renderAll());
   if(col==='visits'&&changed)setTimeout(fixOrphans,800);
+  if(fixBack.length&&!snap.metadata.fromCache)for(const v of fixBack){const f={open:false,out:v.out};for(const k of ['viaOut','outBy','outDev','restMin','restEnd','restDone','autoOut'])if(v[k]!==undefined)f[k]=v[k];fsMerge('visits',v.id,f)}
   syncUI();
 }
 let dataStarted=false;
@@ -2237,7 +2246,7 @@ async function touchUser(){if(!SYNC.user)return;const uid=SYNC.user.uid,u0=L.use
   const id=devId(),now=Date.now(),ds={...(u.devices||{})},cur=ds[id];
   if(devStatus()==='no')return;
   if(cur&&!cur.off&&now-touchT<110000)return;touchT=now;
-  try{await userPatch(uid,{email:SYNC.user.email||'',lastSeen:now,device:devLabel(),devices:{[id]:{name:devLabel(),first:(cur&&cur.first)||now,last:now,off:0}}})}catch(e){}}
+  try{await userPatch(uid,{email:SYNC.user.email||'',lastSeen:now,device:devLabel(),devices:{[id]:{name:devLabel(),first:(cur&&cur.first)||now,last:now,off:0,ver:APP_VER}}})}catch(e){}}
 $('#dlgName').addEventListener('cancel',e=>{if(!renMode)e.preventDefault();else renMode=null});
 $('#nCancel').addEventListener('click',()=>{renMode=null;$('#dlgName').close()});
 let renMode=null;

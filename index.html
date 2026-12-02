@@ -989,10 +989,14 @@ ul.jnl{margin:6px 0 0;padding-left:18px}
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js" crossorigin="anonymous"></script>
 <script>
 const $=s=>document.querySelector(s);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 const COLS=['workers','zones','visits','config','jobs','crew','plants','sites','companies','users','approvals'];
 const L={};COLS.forEach(c=>L[c]=new Map());
+// Contador de cambios: cualquier alta, cambio o baja en los datos lo incrementa. Sirve para no recalcular listas que no cambiaron.
+let DV=0;COLS.forEach(c=>{const m=L[c],st=m.set.bind(m),de=m.delete.bind(m),cl=m.clear.bind(m);m.set=(k,v)=>{DV++;return st(k,v)};m.delete=k=>{DV++;return de(k)};m.clear=()=>{DV++;return cl()}});
+const memoDV=fn=>{let k=-1,v;return ()=>{if(k!==DV){v=fn();k=DV}return v}};
+const memoDVs=fn=>{let k='',v;return ()=>{const kk=DV+'|'+Math.floor(Date.now()/1000);if(k!==kk){v=fn();k=kk}return v}};
 const VIEWS=['adentro','escanear','reparaciones','personal','plantas','bitacora'];
 const REGS=[[0,'Sin límite'],[45,'45 min'],[30,'30 min'],[15,'15 min'],[2,'2 min (P)']];
 const RESTS=[[0,'Sin límite'],[15,'15 min'],[30,'30 min'],[45,'45 min'],[2,'2 min (P)']];
@@ -1014,21 +1018,22 @@ if(!RESTS.some(r=>r[0]===selRest))selRest=15;
 
 /* ---------- datos ---------- */
 const byName=(a,b)=>String(a.name).localeCompare(String(b.name),'es',{numeric:true});
-const workers=()=>[...L.workers.values()].sort(byName);
-const plants=()=>[...L.plants.values()].sort((a,b)=>String(a.code).localeCompare(String(b.code),'es',{numeric:true})||byName(a,b));
-const zones=()=>[...L.zones.values()].sort(byName);
-const spacesOf=pid=>zones().filter(z=>z.plant===pid);
-const sites=()=>[...L.sites.values()].sort(byName);
+const workers=memoDV(()=>[...L.workers.values()].sort(byName));
+const plants=memoDV(()=>[...L.plants.values()].sort((a,b)=>String(a.code).localeCompare(String(b.code),'es',{numeric:true})||byName(a,b)));
+const zones=memoDV(()=>[...L.zones.values()].sort(byName));
+const zIdx=memoDV(()=>{const m=new Map();for(const z of zones()){if(!m.has(z.plant))m.set(z.plant,[]);m.get(z.plant).push(z)}return m});
+const spacesOf=pid=>(zIdx().get(pid)||[]).slice();
+const sites=memoDV(()=>[...L.sites.values()].sort(byName));
 const areasOf=sid=>plants().filter(p=>p.site===sid);
 const siteOfPlant=pid=>{const p=L.plants.get(pid);return p?p.site:''};
-const visits=()=>[...L.visits.values()].sort((a,b)=>b.in-a.in);
-const openVisits=()=>visits().filter(v=>v.open).sort((a,b)=>a.in-b.in);
+const visits=memoDV(()=>[...L.visits.values()].sort((a,b)=>b.in-a.in));
+const openVisits=memoDV(()=>visits().filter(v=>v.open).sort((a,b)=>a.in-b.in));
 // Las reparaciones generales (kind:'paro') se guardan junto a las reparaciones pero NO reciben entradas: solo agrupan.
-const allJobs=()=>[...L.jobs.values()].filter(j=>j.kind!=='paro').sort((a,b)=>b.createdAt-a.createdAt);
+const allJobs=memoDV(()=>[...L.jobs.values()].filter(j=>j.kind!=='paro').sort((a,b)=>b.createdAt-a.createdAt));
 const paros=()=>[...L.jobs.values()].filter(j=>j.kind==='paro'&&j.status!=='closed').sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
 const paroOf=j=>j&&j.paro?L.jobs.get(j.paro):null;
 const jobGroupName=j=>{const r=paroOf(j);return r?r.name:(j&&j.group)||''};
-const jobs=()=>allJobs().filter(j=>j.status!=='closed');
+const jobs=memoDV(()=>allJobs().filter(j=>j.status!=='closed'));
 const closedJobs=()=>allJobs().filter(j=>j.status==='closed').sort((a,b)=>(b.closedAt||0)-(a.closedAt||0));
 const jobExpired=j=>!!(j&&j.status!=='closed'&&j.end&&j.end<dayKey(Date.now()));
 const fmtDay=k=>k?fmtD(new Date(k+'T12:00').getTime()):'';
@@ -1057,7 +1062,8 @@ const jobForZone=(pid,zid,w)=>{if(!pid)return null;const a=plantJobs(pid).filter
 const jobSpaceNames=j=>{const zs=jobZones(j);return zs?zs.map(z=>(L.zones.get(z)||{}).name).filter(Boolean):null};
 // Espacio ya ocupado por otra reparación abierta (activa o programada) de la misma área
 const zoneTaken=(pid,zid,exceptId,dept)=>plantJobs(pid).find(j=>j.id!==exceptId&&!isInsp(j)&&jobCovers(j,zid)&&jobDept(j)===(dept||''))||null;
-const crewOf=jid=>[...L.crew.values()].filter(c=>c.job===jid).sort((a,b)=>a.at-b.at);
+const crewIdx=memoDV(()=>{const m=new Map();for(const c of L.crew.values()){if(!m.has(c.job))m.set(c.job,[]);m.get(c.job).push(c)}for(const a of m.values())a.sort((a,b)=>a.at-b.at);return m});
+const crewOf=jid=>(crewIdx().get(jid)||[]).slice();
 const visitLimit=v=>v.lim!=null?+v.lim||0:(+((L.workers.get(v.w)||{}).limitMin)||+((L.zones.get(v.z)||{}).limitMin)||0);
 const visitPlant=v=>v.p||plantOfZone(v.z);
 const coId=name=>'c-'+slug(String(name||'').trim()||'sin-empresa');
@@ -1188,12 +1194,14 @@ function draw(img,max,square){
   return c}
 
 /* ---------- descansos ---------- */
-function restsNow(){
+const restsNow=memoDVs(restsCalc);
+function restsCalc(){
   const now=Date.now(),inside=new Set(openVisits().map(v=>v.w)),last=new Map();
   for(const v of visits())if(!last.has(v.w))last.set(v.w,v);
   return [...last.values()].filter(v=>!v.open&&v.restEnd&&!v.restDone&&!inside.has(v.w)&&now<v.restEnd+REST_KEEP).sort((a,b)=>a.restEnd-b.restEnd);
 }
-function activeRestOf(wid){return restsNow().find(v=>v.w===wid)}
+const restMap=memoDVs(()=>{const m=new Map();for(const v of restsNow())if(!m.has(v.w))m.set(v.w,v);return m});
+function activeRestOf(wid){return restMap().get(wid)}
 
 /* ---------- entrada / salida ---------- */
 function findWorker(code){const id=String(code).trim().toUpperCase().replace(/^EC1:/,'');return L.workers.get(id)}
@@ -1211,7 +1219,7 @@ async function closeVisit(v,via){
   await patch('visits',v.id,data);beep(false);return {t:now,rest,restEnd:data.restEnd}}
 async function addToJob(j,w){const id=j.id+'-'+w.id;if(!L.crew.has(id))await put('crew',id,{job:j.id,w:w.id,name:w.name,at:Date.now()})}
 const SAFE_OUT_MS=3*60000,SAFE_IN_MS=2*60000; // salida en los primeros 3 min / nueva entrada 2 min después de salir: pedir confirmación
-const APP_VER='v74'; // salida dentro de los primeros 3 min: pedir confirmación
+const APP_VER='v75'; // salida dentro de los primeros 3 min: pedir confirmación
 async function cloudOpen(w){if(!SYNC.fs||!SYNC.started||!navigator.onLine)return;
   try{const q=await Promise.race([SYNC.fs.collection(SITE+'/visits').where('w','==',w.id).where('open','==',true).get(),new Promise(r=>setTimeout(()=>r(null),2500))]);
     if(!q||q.empty)return;const puts=[];q.docs.forEach(d=>{if(d.metadata&&d.metadata.hasPendingWrites)return;const row={...d.data(),id:d.id},cur=L.visits.get(d.id);if(!cur||cur.open!==row.open)puts.push(row)});
@@ -1334,8 +1342,11 @@ function checkAlerts(){
 let migT;
 let userTap=0;document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('summary'))userTap=Date.now()},true);
 const byUser=()=>Date.now()-userTap<1000;
-const renderLite=()=>{renderHeader();renderAlerts();if(logMode==='users')renderLog();else{const uc=$('#usersChip'),adm=isAdmin()&&L.users.size>0;if(uc){uc.hidden=!adm;if(adm){const pc=pendingDevs();const h='Quién usa la app'+(pc?` <small class="pbadge">${pc}</small>`:'');if(uc.innerHTML!==h)uc.innerHTML=h}}}applyLock()};
-function renderAll(){renderHeader();renderBoard();renderRests();renderAlerts();renderScanSetup();renderJobs();renderCards();renderPlants();renderLog();
+const renderLite=()=>{renderHeader();renderAlerts();if(logMode==='users'){if(view==='bitacora')renderLog();else dirty.add('bitacora')}else{const uc=$('#usersChip'),adm=isAdmin()&&L.users.size>0;if(uc){uc.hidden=!adm;if(adm){const pc=pendingDevs();const h='Quién usa la app'+(pc?` <small class="pbadge">${pc}</small>`:'');if(uc.innerHTML!==h)uc.innerHTML=h}}}applyLock()};
+const VIEW_R={adentro:()=>{renderBoard();renderRests()},escanear:()=>renderScanSetup(),reparaciones:()=>renderJobs(),personal:()=>renderCards(),plantas:()=>renderPlants(),bitacora:()=>renderLog()};
+const dirty=new Set();
+function renderView(v){const f=VIEW_R[v];if(f){try{f()}catch(e){console.error(e)}dirty.delete(v)}}
+function renderAll(){renderHeader();renderAlerts();VIEWS.forEach(v=>dirty.add(v));renderView(view);
   $('#notifBtn').hidden=!('Notification' in window)||Notification.permission!=='default';
   if(ready){clearTimeout(migT);migT=setTimeout(migrate,300)}}
 function renderHeader(){
@@ -1620,7 +1631,8 @@ function renderUsers(){const el=$('#usersPanel');if(!el)return;const show=isAdmi
         ${adm?'':(()=>{const a=L.approvals.get(u.id),st=a&&a.d&&a.d[d.id];return st==='ok'?`<button type="button" class="btn small danger" data-act="devSet" data-uid="${esc(u.id)}" data-dev="${esc(d.id)}" data-st="no">Bloquear</button>`:`<button type="button" class="btn small primary" data-act="devSet" data-uid="${esc(u.id)}" data-dev="${esc(d.id)}" data-st="ok">Autorizar</button>${st==='no'?'':`<button type="button" class="btn small danger" data-act="devSet" data-uid="${esc(u.id)}" data-dev="${esc(d.id)}" data-st="no">Rechazar</button>`}`})()}<button type="button" class="btn small" data-act="devRename" data-uid="${esc(u.id)}" data-dev="${esc(d.id)}">Cambiar nombre</button>${on||me?'':`<button type="button" class="btn small" data-act="devDel" data-uid="${esc(u.id)}" data-dev="${esc(d.id)}">Quitar de la lista</button>`}</div>`}).join(''):'<p class="muted">Sin dispositivos registrados todavía.</p>'}</div></details>`}).join('')}</div>`)+'</div></details>'}).join('')}`}
 document.addEventListener('toggle',e=>{const d=e.target,k=d&&d.dataset&&d.dataset.uk;if(!k||!d.closest('#usersPanel'))return;if(d.open){uOpen.add(k);if(k==='g0'||k==='g1'){const o=k==='g0'?'g1':'g0';uOpen.delete(o);const x=document.querySelector('#usersPanel [data-uk="'+o+'"]');if(x)x.open=false}}else uOpen.delete(k)},true);
 const logOpen=new Set();
-document.addEventListener('toggle',e=>{const d=e.target;if(!d||!d.dataset||!d.dataset.lk||!d.closest('#log'))return;if(d.open)logOpen.add(d.dataset.lk);else logOpen.delete(d.dataset.lk)},true);
+let logGroups=new Map(),logLimit=300;
+document.addEventListener('toggle',e=>{const d=e.target;if(!d||!d.dataset||!d.dataset.lk||!d.closest('#log'))return;if(d.open){logOpen.add(d.dataset.lk);const tw=d.querySelector('.tablewrap');if(tw&&!tw.firstChild){const vs=logGroups.get(d.dataset.lk);if(vs)tw.innerHTML=tableHtml(vs)}}else logOpen.delete(d.dataset.lk)},true);
 // Guarda/recupera cuánto se había desplazado cada tabla (para que no "brinque" al actualizarse)
 function logKeep(){const m=new Map();document.querySelectorAll('#log [data-tw]').forEach(t=>m.set(t.dataset.tw,[t.scrollLeft,t.scrollTop]));return m}
 function logRestore(m){if(!m)return;document.querySelectorAll('#log [data-tw]').forEach(t=>{const v=m.get(t.dataset.tw);if(v){t.scrollLeft=v[0];t.scrollTop=v[1]}})}
@@ -1636,18 +1648,19 @@ function renderLog(){
   document.querySelectorAll('#logModes .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===logMode));
   if(!rows.length){el.innerHTML=`<div class="empty panel">${ready?'No hay registros'+(d?' en ese día.':' todavía. Aparecen aquí al escanear el primer casco.'):'Cargando…'}</div>`;return}
   const keep=logKeep();
-  if(logMode==='all'){el.innerHTML=`<div class="panel tablewrap" data-tw="all">${tableHtml(rows)}</div>`;logRestore(keep);return}
-  el.innerHTML=`<div class="jlog">${jobGroups(rows).map(({k,vs,j})=>{
+  if(logMode==='all'){const sh=rows.slice(0,logLimit);el.innerHTML=`<div class="panel tablewrap" data-tw="all">${tableHtml(sh)}</div>${rows.length>sh.length?`<div class="row" style="justify-content:center;margin-top:10px"><button type="button" class="btn" data-act="logMore">Mostrar más (${sh.length} de ${rows.length})</button></div>`:''}`;logRestore(keep);return}
+  logGroups=new Map();
+  el.innerHTML=`<div class="jlog">${jobGroups(rows).map(({k,vs,j})=>{logGroups.set(k||'-',vs);
     const ppl=new Set(vs.map(v=>v.w)).size,tot=vs.reduce((a,v)=>a+((v.open?Date.now():v.out)-v.in),0),exc=vs.filter(exceeded).length,ins=vs.filter(v=>v.open).length;
     return `<section class="panel jgroup"><header><div><h3>${esc(j?j.name:k?(vs[0].jobName||'Reparación eliminada'):'Sin reparación')}</h3>
         ${j?`<div class="muted">${jobPlace(j)}</div>${j.ot||j.dept||jobGroupName(j)?`<div class="jmeta">${jobGroupName(j)?`<span class="jot">${esc(jobGroupName(j))}</span>`:''}${j.dept?`<span class="jdp" style="--sc:${specColor(j.dept)}">${esc(j.dept)}</span>`:''}${j.ot?`<span class="jot">${esc(j.ot)}</span>`:''}</div>`:''}<div class="jobdates"><span class="num">${jobDates(j)}</span>${jobPill(j)}</div>`:k?'':'<div class="muted">Entradas en áreas que no tenían una reparación activa.</div>'}</div>
         <button type="button" class="btn small primary" data-act="sendJobLog" data-id="${esc(k)}">Enviar bitácora</button></header>
       <div class="jsum"><div><b class="num">${ppl}</b><span>personas</span></div><div><b class="num">${vs.length}</b><span>ingresos</span></div><div><b class="num">${hh(tot)}</b><span>horas hombre trabajadas</span></div><div><b class="num" style="${exc?'color:var(--danger)':''}">${exc}</b><span>excedieron su tiempo</span></div>${ins?`<div><b class="num" style="color:var(--safe)">${ins}</b><span>adentro ahora</span></div>`:''}</div>
       <div class="jdept">${deptStats(vs).map(d=>`<div style="--sc:${specColor(d.label)}"><b>${esc(d.label)}</b> · ${d.ppl} ${d.ppl===1?'persona':'personas'} (${d.P} P · ${d.C} C) · ${d.n} ingresos · <span class="num">${hh(d.tot)} HH</span>${d.exc?` · <b style="color:var(--danger)">${d.exc} excedieron</b>`:''}${d.ins?` · <b style="color:var(--safe)">${d.ins} adentro</b>`:''}</div>`).join('')}</div>
-      <details data-lk="${esc(k||'-')}" ${logOpen.has(k||'-')?'open':''}><summary>Ver los ${vs.length} registros</summary><div class="tablewrap" data-tw="${esc(k||'-')}">${tableHtml(vs)}</div></details></section>`}).join('')}</div>`;
+      <details data-lk="${esc(k||'-')}" ${logOpen.has(k||'-')?'open':''}><summary>Ver los ${vs.length} registros</summary><div class="tablewrap" data-tw="${esc(k||'-')}">${logOpen.has(k||'-')?tableHtml(vs):''}</div></details></section>`}).join('')}</div>`;
   logRestore(keep);
 }
-function csvFor(rows,fname){const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
+function csvFor(rows,fname){const q=s=>'"'+String(s==null?'':s).replace(/"/g,'""')+'"';
   const out=[['Persona','Tipo','Área de trabajo','Supervisor','Clave','Planta','Área','Espacio confinado','Reparación','Fecha','Entrada','Salida','Minutos adentro','Régimen','Excedió','Descanso (min)','Registro','Registró entrada','Registró salida']].concat(rows.map(v=>[v.wName,typeName(typeOf(v)),specOf(v),v.supName||'',v.w,siteName(v),plantName(v),v.zName,v.jobName||'',dayKey(v.in),fmtT(v.in),v.open?'':fmtT(v.out),v.open?'':((v.out-v.in)/60000).toFixed(1),regName(visitLimit(v)),exceeded(v)?'Sí':'No',v.restMin||'',v.via==='qr'?'QR':'Manual',v.by||'',v.outBy||'']));
   return new File(['﻿'+out.map(r=>r.map(q).join(',')).join('\r\n')],fname,{type:'text/csv'})}
 function csvFile(){const d=$('#logDate').value;return csvFor(logRows(),'bitacora-espacios-confinados-'+(d||'completa-'+dayKey(Date.now()))+'.csv')}
@@ -1660,7 +1673,7 @@ function shareFile(f,title,text){
 /* ---------- bitácora en PDF ---------- */
 const PDFLIB='https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js';
 async function ensurePdfLib(){if(!window.PDFLib)await loadScript(PDFLIB);if(!window.PDFLib)throw new Error('pdf');return window.PDFLib}
-const pdfSafe=t=>String(t??'').replace(/[→›]/g,'-').replace(/[^\x00-\xFF–—‘’“”•€]/g,'');
+const pdfSafe=t=>String(t==null?'':t).replace(/[→›]/g,'-').replace(/[^\x00-\xFF–—‘’“”•€]/g,'');
 async function pdfFor(rows,o){
   const {PDFDocument,StandardFonts,rgb}=await ensurePdfLib();
   rows=[...rows].sort((a,b)=>a.in-b.in);
@@ -1998,19 +2011,28 @@ async function camStart(){
   const v=$('#video');v.srcObject=stream;$('#camBox').hidden=false;$('#camBtn').textContent='Apagar cámara';
   try{await v.play()}catch(e){}
   try{if(navigator.wakeLock)await navigator.wakeLock.request('screen')}catch(e){}
-  requestAnimationFrame(camLoop)}
+  await qrDetector();requestAnimationFrame(camLoop)}
 function camStop(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('#video').srcObject=null;$('#camBox').hidden=true;$('#camBtn').textContent='Encender cámara'}
+// Lector de QR: usa el lector integrado del teléfono si existe (más rápido, sobre todo en equipos lentos);
+// si no, usa jsQR y ajusta solo el tamaño de la imagen y la frecuencia según qué tan rápido es el equipo.
+let qrDet=null,qrDetOk=null,qrBusy=false,qrMax=640,qrGap=150;
+async function qrDetector(){if(qrDetOk!==null)return qrDetOk;qrDetOk=false;
+  try{if('BarcodeDetector' in window){const f=await BarcodeDetector.getSupportedFormats();if(f.includes('qr_code')){qrDet=new BarcodeDetector({formats:['qr_code']});qrDetOk=true}}}catch(e){qrDetOk=false}return qrDetOk}
+function qrFound(data){if(!data)return;const now=Date.now(),same=data===camSeen.code&&now-camSeen.last<5000;
+  camSeen={code:data,last:now};if(!same){lastScan={code:'',t:0};handleCode(data,'qr')}}
 function camLoop(t){
   if(!stream)return;requestAnimationFrame(camLoop);
-  if(t-lastTry<150)return;lastTry=t;
-  const v=$('#video');if(v.readyState<2||!v.videoWidth||!window.jsQR)return;
-  const k=Math.min(1,800/Math.max(v.videoWidth,v.videoHeight));scanCv.width=Math.round(v.videoWidth*k);scanCv.height=Math.round(v.videoHeight*k);
+  if(qrBusy||t-lastTry<qrGap)return;lastTry=t;
+  const v=$('#video');if(v.readyState<2||!v.videoWidth)return;
+  if(qrDetOk){qrBusy=true;const t0=performance.now();qrDet.detect(v).then(cs=>{qrGap=Math.max(100,Math.min(400,(performance.now()-t0)*1.5));if(cs&&cs.length)qrFound(cs[0].rawValue)}).catch(()=>{qrDetOk=false}).finally(()=>{qrBusy=false});return}
+  if(!window.jsQR)return;
+  const t0=performance.now(),k=Math.min(1,qrMax/Math.max(v.videoWidth,v.videoHeight));scanCv.width=Math.round(v.videoWidth*k);scanCv.height=Math.round(v.videoHeight*k);
   const x=scanCv.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0,scanCv.width,scanCv.height);
   const r=jsQR(x.getImageData(0,0,scanCv.width,scanCv.height).data,scanCv.width,scanCv.height,{inversionAttempts:'dontInvert'});
-  if(!r||!r.data)return;
-  const now=Date.now(),same=r.data===camSeen.code&&now-camSeen.last<5000;
-  camSeen={code:r.data,last:now};
-  if(!same){lastScan={code:'',t:0};handleCode(r.data,'qr')}}
+  const dt=performance.now()-t0;
+  // equipo lento: imagen más chica y lecturas más espaciadas; equipo rápido: imagen más grande
+  if(dt>90&&qrMax>400)qrMax-=80;else if(dt<35&&qrMax<800)qrMax+=40;qrGap=Math.max(150,Math.min(500,dt*2));
+  if(r&&r.data)qrFound(r.data)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)camStop()});
 $('#restoreFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(!isAdmin()){toast('Solo el administrador puede restaurar un respaldo.');return}
   try{const d=JSON.parse(await f.text());if(!d||d.app!=='espacios-confinados')throw new Error('fmt');
@@ -2021,7 +2043,7 @@ $('#restoreFile').addEventListener('change',async e=>{const f=e.target.files[0];
 function navArrows(){const n=$('#nav');if(!n)return;const max=n.scrollWidth-n.clientWidth;$('#navL').hidden=n.scrollLeft<=4;$('#navR').hidden=n.scrollLeft>=max-4}
 $('#nav').addEventListener('scroll',navArrows,{passive:true});addEventListener('resize',navArrows);
 $('#navL').addEventListener('click',()=>{$('#nav').scrollBy({left:-200})});$('#navR').addEventListener('click',()=>{$('#nav').scrollBy({left:200})});
-function setView(v){if(v!=='escanear'&&stream)camStop();view=v;document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
+function setView(v){if(v!=='escanear'&&stream)camStop();view=v;if(dirty.has(v))renderView(v);document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
   document.querySelectorAll('nav button').forEach(b=>{b.setAttribute('aria-current',b.dataset.view===v);if(b.dataset.view===v)try{b.scrollIntoView({block:'nearest',inline:'nearest'})}catch(e){}});setTimeout(navArrows,350);ls('ec.view',v)}
 function armed(b){if(!b.hasAttribute('data-confirm')||b.dataset.armed)return true;
   b.dataset.armed='1';b.dataset.txt=b.textContent;b.textContent='Toca otra vez para confirmar';
@@ -2107,6 +2129,7 @@ const ACT={
   sendJobLog(b){const k=b.dataset.id||'',j=L.jobs.get(k),rows=(k&&j&&j.status==='closed'?visits():logRows()).filter(v=>(v.job||'')===k);
     if(!rows.length){toast('Esta reparación no tiene registros.');return}
     toast('Preparando PDF…');jobPdf(j,k,rows).then(f=>shareFile(f,'Bitácora '+(j?'de la reparación '+j.name:'sin reparación'),'Bitácora '+(j?'de la reparación '+j.name+' ('+jobDates(j)+')':'sin reparación')+': '+rows.length+' registros, en PDF.'),pdfFail)},
+  logMore(){logLimit+=300;renderLog()},
   today(){$('#logDate').value=dayKey(Date.now());renderLog()},
   allDays(){$('#logDate').value='';renderLog()},
   async pdfSave(){if(!logRows().length){toast('No hay registros en esta vista.');return}

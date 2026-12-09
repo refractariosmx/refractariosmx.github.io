@@ -1219,14 +1219,11 @@ async function closeVisit(v,via){
   await patch('visits',v.id,data);beep(false);return {t:now,rest,restEnd:data.restEnd}}
 async function addToJob(j,w){const id=j.id+'-'+w.id;if(!L.crew.has(id))await put('crew',id,{job:j.id,w:w.id,name:w.name,at:Date.now()})}
 const SAFE_OUT_MS=3*60000,SAFE_IN_MS=2*60000; // salida en los primeros 3 min / nueva entrada 2 min después de salir: pedir confirmación
-const APP_VER='v77'; // salida dentro de los primeros 3 min: pedir confirmación
-// Sin internet real (o señal muy mala) no se espera a la nube: la entrada se registra al instante.
-let netBadUntil=0;
-async function cloudOpen(w){if(!SYNC.fs||!SYNC.started||!navigator.onLine||!SYNC.live||Date.now()<netBadUntil)return;
-  try{let to=false;const q=await Promise.race([SYNC.fs.collection(SITE+'/visits').where('w','==',w.id).where('open','==',true).get({source:'server'}),new Promise(r=>setTimeout(()=>{to=true;r(null)},1500))]);
-    if(to){netBadUntil=Date.now()+90000;return}
+const APP_VER='v75'; // salida dentro de los primeros 3 min: pedir confirmación
+async function cloudOpen(w){if(!SYNC.fs||!SYNC.started||!navigator.onLine)return;
+  try{const q=await Promise.race([SYNC.fs.collection(SITE+'/visits').where('w','==',w.id).where('open','==',true).get(),new Promise(r=>setTimeout(()=>r(null),2500))]);
     if(!q||q.empty)return;const puts=[];q.docs.forEach(d=>{if(d.metadata&&d.metadata.hasPendingWrites)return;const row={...d.data(),id:d.id},cur=L.visits.get(d.id);if(!cur||cur.open!==row.open)puts.push(row)});
-    if(puts.length){try{if(idb)await tx('visits','readwrite',t=>{const st=t.objectStore('visits');puts.forEach(r=>st.put(r))})}catch(e){}puts.forEach(r=>L.visits.set(r.id,r))}}catch(e){netBadUntil=Date.now()+90000}}
+    if(puts.length){try{if(idb)await tx('visits','readwrite',t=>{const st=t.objectStore('visits');puts.forEach(r=>st.put(r))})}catch(e){}puts.forEach(r=>L.visits.set(r.id,r))}}catch(e){}}
 async function toggle(w,via){
   if(!openVisits().some(v=>v.w===w.id))await cloudOpen(w);
   const open=openVisits().filter(v=>v.w===w.id).sort((a,b)=>b.in-a.in)[0],now=Date.now();
@@ -2214,7 +2211,6 @@ async function onRemote(col,snap){
   const changed=puts.length+dels.length>0;
   if(changed){try{if(idb)await tx(col,'readwrite',t=>{const st=t.objectStore(col);for(const r of puts)st.put(r);for(const i of dels)st.delete(i)})}catch(e){}
     for(const r of puts)L[col].set(r.id,r);for(const i of dels)L[col].delete(i)}
-  {const was=SYNC.live;SYNC.live=!snap.metadata.fromCache;if(SYNC.live){netBadUntil=0;relistenN=0;if(SYNC.err&&SYNC.err!=='permission-denied'&&SYNC.err!=='sdk')SYNC.err=''}else if(was!==false)liveLost=Date.now()}
   if(col==='users'&&!snap.metadata.fromCache)SYNC.userReady=true;
   if(!snap.metadata.fromCache){
     SYNC.err='';SYNC.last=Date.now();
@@ -2226,21 +2222,7 @@ async function onRemote(col,snap){
   if(fixBack.length&&!snap.metadata.fromCache)for(const v of fixBack){const f={open:false,out:v.out};for(const k of ['viaOut','outBy','outDev','restMin','restEnd','restDone','autoOut'])if(v[k]!==undefined)f[k]=v[k];fsMerge('visits',v.id,f)}
   syncUI();
 }
-let dataStarted=false,relistenT=0,relistenN=0;
-// Reinicia las escuchas en tiempo real (tras un error o una conexión trabada), con espera creciente
-function relisten(){if(relistenT||!SYNC.user)return;const w=Math.min(60000,5000*Math.pow(2,relistenN++));
-  relistenT=setTimeout(()=>{relistenT=0;if(!SYNC.user)return;syncStop();syncStart();syncUI()},w)}
-// Despierta la conexión con la nube (los celulares a veces la dejan dormida al volver la señal o al regresar a la app)
-let kicking=false,lastKick=0,liveLost=0,hiddenAt=0;
-async function kickNet(){if(!SYNC.fs||!SYNC.started||kicking||navigator.onLine===false)return;kicking=true;lastKick=Date.now();
-  try{await SYNC.fs.disableNetwork();await SYNC.fs.enableNetwork()}catch(e){}kicking=false}
-addEventListener('online',()=>{SYNC.live=false;liveLost=Date.now();setTimeout(kickNet,1500);syncUI()});
-addEventListener('offline',()=>{SYNC.live=false;liveLost=Date.now();syncUI()});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){hiddenAt=Date.now();return}
-  if(hiddenAt&&Date.now()-hiddenAt>20000)kickNet();hiddenAt=0});
-// Vigilante: si hay internet pero la nube no contesta en 40 s, reconecta (como máximo cada minuto)
-setInterval(()=>{if(!SYNC.started||navigator.onLine===false||SYNC.live!==false)return;
-  if(Date.now()-liveLost>40000&&Date.now()-lastKick>60000)kickNet()},15000);
+let dataStarted=false;
 function ownDoc(col){const uid=SYNC.user.uid;for(const id of [...L[col].keys()])if(id!==uid)setLocal(col,id,null);
   unsubs.push(SYNC.fs.collection(SITE+'/'+col).doc(uid).onSnapshot({includeMetadataChanges:true},async d=>{
     if(d.metadata.hasPendingWrites)return;if(col==='users'&&!d.metadata.fromCache)SYNC.userReady=true;if(d.exists)await setLocal(col,uid,{...d.data(),id:uid});else if(col==='approvals'&&!d.metadata.fromCache)await setLocal(col,uid,null);
@@ -2249,7 +2231,7 @@ function startData(){if(dataStarted||!SYNC.started)return;dataStarted=true;
   const cutoff=Date.now()-45*864e5,adm=isAdmin();
   COLS.forEach(col=>{if(!adm&&(col==='users'||col==='approvals'))return;
     let q=SYNC.fs.collection(SITE+'/'+col);if(col==='visits')q=q.where('in','>=',cutoff);
-    unsubs.push(q.onSnapshot({includeMetadataChanges:true},snap=>onRemote(col,snap),e=>{SYNC.err=(e&&e.code)||'error';syncUI();relisten()}))});
+    unsubs.push(q.onSnapshot({includeMetadataChanges:true},snap=>onRemote(col,snap),e=>{SYNC.err=(e&&e.code)||'error';syncUI()}))});
   const o=outbox();ls('ec.outbox','[]');o.forEach(x=>fsPush(x[0],x[1]));
 }
 function syncStart(){
@@ -2299,9 +2281,9 @@ $('#nForm').addEventListener('submit',async e=>{e.preventDefault();const n=$('#n
   if(!SYNC.user){$('#dlgName').close();return}
   if(renMode){const r=renMode;renMode=null;try{await userPatch(r.uid,{devices:{[r.dev]:{who:n}}});$('#dlgName').close();toast('Listo: '+r.label+' ahora firma como '+n+'.')}catch(x){}return}
   try{const now=Date.now(),u=L.users.get(SYNC.user.uid),cur=u&&u.devices&&u.devices[devId()];await userPatch(SYNC.user.uid,{name:(u&&u.name)||n,email:SYNC.user.email||'',firstSeen:(u&&u.firstSeen)||now,lastSeen:now,device:devLabel(),devices:{[devId()]:{name:devLabel(),first:(cur&&cur.first)||now,last:now,off:0,who:n}}});$('#dlgName').close();toast('Listo, '+n+'. Lo que registres desde este dispositivo quedará firmado con tu nombre.')}catch(x){}});
-setInterval(()=>{if(SYNC.user&&SYNC.live&&navigator.onLine&&document.visibilityState==='visible')touchUser()},120000);
+setInterval(()=>{if(SYNC.user&&document.visibilityState==='visible')touchUser()},120000);
 let offSent=0;
-function markOff(){try{if(!SYNC.user||!SYNC.live||!navigator.onLine)return;const uid=SYNC.user.uid,u=L.users.get(uid),id=devId();if(!u||!u.name||!u.devices||!u.devices[id]||devStatus()==='no')return;const now=Date.now();if(now-offSent<5000)return;offSent=now;
+function markOff(){try{if(!SYNC.user)return;const uid=SYNC.user.uid,u=L.users.get(uid),id=devId();if(!u||!u.name||!u.devices||!u.devices[id]||devStatus()==='no')return;const now=Date.now();if(now-offSent<5000)return;offSent=now;
   userPatch(uid,{lastSeen:now,devices:{[id]:{last:now,off:now}}}).catch(()=>{})}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!SYNC.user)return;if(document.visibilityState==='visible'){touchT=0;touchUser()}else markOff()});
 addEventListener('pagehide',markOff);
@@ -2312,7 +2294,6 @@ function syncState(){
   if(!SYNC.user)return ['warn','Inicia sesión para sincronizar'];
   if(SYNC.err==='permission-denied')return ['over','Sincronización sin permiso'];
   if(navigator.onLine===false)return ['warn','Sin conexión: se sincroniza al volver'];
-  if(SYNC.started&&SYNC.live===false)return ['warn',SYNC.pending>0||outbox().length?'Sin conexión: '+(SYNC.pending+outbox().length)+' cambios por subir':'Reconectando con la nube…'];
   if(SYNC.pending>0||outbox().length)return ['warn','Subiendo cambios…'];
   return ['ok','Sincronizado'];
 }

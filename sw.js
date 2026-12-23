@@ -1,6 +1,6 @@
 // Guarda la app en la tablet para que abra sin internet.
 // Al publicar una versión nueva, cambia el número de CACHE.
-const CACHE = 'espacios-confinados-v75';
+const CACHE = 'espacios-confinados-v81';
 const CORE = [
   './', 'index.html', 'config-sync.js', 'manifest.webmanifest', 'logo.png', 'icono-ec-192.png', 'icono-ec-512.png', 'icono-ec-maskable-512.png',
   'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js',
@@ -37,7 +37,7 @@ self.addEventListener('fetch', e => {
     const c = await caches.open(CACHE);
     const nav = r.mode === 'navigate';
     if (u.origin === self.location.origin) {
-      const n = fromNet(r, c, 4000);
+      const n = fromNet(r, c, 2500);
       const res = await n.quick;
       if (res && res.ok) return res;
       const hit = (await c.match(r, { ignoreSearch: nav })) || (nav ? await c.match('index.html') : undefined);

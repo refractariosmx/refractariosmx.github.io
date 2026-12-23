@@ -812,6 +812,57 @@ input,select,textarea{border-radius:12px}
 #cards .sgrp>summary .muted{font-size:.78rem}
 #cards .sgrp{border-radius:12px;border-left-width:3px}
 #cards .sgtools .btn{min-height:34px;font-size:.82rem}
+
+/* ---- v81: Reparaciones compactas ---- */
+.jnew{display:grid!important;grid-template-columns:1fr 1fr;width:100%}
+@media (min-width:701px){.jnew{display:flex!important;width:auto}}
+.jnew .btn{min-height:44px;font-size:.92rem}
+.jobs{gap:10px}
+.jarea{background:var(--surface)!important;border:1px solid #262A31!important;border-left:4px solid var(--zc,#475569)!important;border-radius:16px!important}
+.jarea>summary{gap:10px;padding:11px 12px}
+.jarea>summary .tag{min-width:40px;height:40px;font-size:1.05rem;border-radius:10px}
+.jarea>summary b{font-family:var(--body)!important;font-size:1rem!important;font-weight:700;letter-spacing:0!important;text-transform:none!important}
+.jarea>summary small{font-size:.76rem;font-weight:500;line-height:1.35}
+.jarea>summary .jmeta{margin-top:4px}
+.jgbody{padding:0 10px 10px;gap:8px;border-top:1px solid #23272D;padding-top:10px}
+.paroadd{border:1px dashed #353A42;border-radius:12px;padding:10px;gap:6px;background:transparent}
+.paroadd .btn{min-height:38px;font-size:.86rem;padding:0 12px}
+.paroadd .btn.primary{flex:1 1 100%}
+.parohint{margin:0;font-size:.78rem;flex-basis:100%}
+.job{border-radius:14px;border-color:#262A31;border-top-width:3px;padding:12px;gap:8px}
+.job h3{font-family:var(--body);font-size:1rem;font-weight:700;letter-spacing:0;text-transform:none}
+.job .muted{font-size:.8rem}
+.job>.label{font-size:.68rem}
+.jobdates{font-size:.82rem;margin-top:4px;gap:4px 8px}
+.jobdates .pill{font-size:.72rem;padding:1px 8px}
+.jmeta{gap:4px;margin-top:4px}
+.jdp{font-size:.68rem;padding:1px 8px}
+.jot{font-size:.74rem;padding:1px 8px;border-radius:6px}
+.jspaces{gap:4px;margin-top:6px}
+.jspaces span{font-size:.74rem;padding:2px 8px}
+.job .tools{gap:6px}
+.job .tools .btn{min-height:36px;font-size:.84rem;padding:0 11px;border-radius:10px}
+.job .cgrp>summary{padding:8px 10px;gap:2px 8px}
+.job .cgrp>summary b{font-size:.88rem}
+.job .cgrp>summary span{font-size:.76rem}
+.mem b{font-size:.9rem}
+.jclosed{grid-column:1/-1;border:1px solid #262A31;border-radius:16px;background:var(--surface);margin-top:6px}
+.jclosed>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 14px}
+.jclosed>summary::-webkit-details-marker{display:none}
+.jclosed>summary b{flex:1;font-size:.95rem}
+.jclosed>summary .chev{color:var(--muted);transition:transform .15s}
+.jclosed[open]>summary .chev{transform:rotate(90deg)}
+.jcbody{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px;padding:0 10px 10px}
+.job.closed{opacity:1;background:var(--surface-2)}
+.job.closed .tools .btn{min-height:32px;font-size:.8rem}
+.jnew .btn{white-space:nowrap;font-size:.86rem;padding:0 10px}
+.job .tools{display:grid;grid-template-columns:1fr 1fr}
+.job .tools .btn.danger{grid-column:1/-1}
+.job .tools .btn:only-child{grid-column:1/-1}
+.job .tag,.job.closed .tag{min-width:30px;height:24px;font-size:.8rem;border-radius:6px;padding:0 5px;vertical-align:middle}
+.job p.muted{font-size:.8rem;margin:0}
+.job.closed .tools .btn.danger{grid-column:auto}
+.job .cgrp>summary b{font-family:var(--body);letter-spacing:0;text-transform:none;font-weight:700}
 </style>
 </head>
 <body data-view="adentro">
@@ -905,7 +956,7 @@ input,select,textarea{border-radius:12px}
   <section class="view" id="v-reparaciones" hidden>
     <div class="head">
       <h2>Reparaciones activas</h2>
-      <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-act="newParo">Nueva reparación general</button><button type="button" class="btn primary" data-act="newJob">Nueva reparación</button></div>
+      <div class="row jnew" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-act="newParo">＋ Reparación general</button><button type="button" class="btn primary" data-act="newJob">＋ Reparación</button></div>
     </div>
     <details class="help"><summary>¿Cómo funciona?</summary><p class="muted">Para un trabajo grande (por ejemplo un paro), crea primero la <b>reparación general</b> con su área y fechas. Después, cada área de trabajo que participe (Mecánico, Refractario…) toca <b>＋ Agregar la reparación de mi área de trabajo</b> dentro de ella: cada una lleva su personal, su orden de trabajo y su bitácora, y se cierra por separado. Para un trabajo sencillo, usa solo <b>Nueva reparación</b>.</p></details>
     <div class="jobs" id="jobs"></div>
@@ -1670,12 +1721,13 @@ function crewGroups(j,cr,pid){const m=new Map();
   for(const c of cr){const w=L.workers.get(c.w)||{name:c.name};const k=specKey(w.spec)||'-';if(!m.has(k))m.set(k,{label:specLabel(w.spec),cs:[]});m.get(k).cs.push({c,w})}
   return [...m.entries()].sort((a,b)=>a[1].label.localeCompare(b[1].label,'es')).map(([k,g])=>{
     const st=g.cs.map(x=>memberStatus(x.c.w,pid,j)[0]),nin=st.filter(x=>x==='in').length,nr=st.filter(x=>x==='rest').length,P=g.cs.filter(x=>x.w.type==='P').length,gid=j.id+'|'+k;
-    return `<details class="cgrp" data-g="${esc(gid)}" style="--sc:${specColor(g.label)}" ${crewOpen.has(gid)?'open':''}><summary><b>${esc(g.label)}</b><span>${g.cs.length} ${g.cs.length===1?'persona':'personas'} (${P} P · ${g.cs.length-P} C)${nin?' · <b style="color:var(--safe)">'+nin+' adentro</b>':''}${nr?' · '+nr+' en descanso':''} · toca para ver</span></summary>
+    return `<details class="cgrp" data-g="${esc(gid)}" style="--sc:${specColor(g.label)}" ${crewOpen.has(gid)?'open':''}><summary><b>${esc(g.label)}</b><span>${g.cs.length} ${g.cs.length===1?'persona':'personas'} (${P} P · ${g.cs.length-P} C)${nin?' · <b style="color:var(--safe)">'+nin+' adentro</b>':''}${nr?' · '+nr+' en descanso':''}</span></summary>
       <div class="crew">${g.cs.map(({c,w})=>{const [cls,t]=memberStatus(c.w,pid,j);
         return `<div class="mem">${avatar(w,'s')}<div><b>${esc(w.name||c.name)}</b><span class="pill ${cls}">${esc(t)}</span></div>
           <button type="button" class="btn small x" data-act="delCrew" data-id="${esc(c.id)}" data-confirm>Quitar</button></div>`}).join('')}</div></details>`}).join('')}
 document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details.cgrp'))return;if(d.open)crewOpen.add(d.dataset.g);else crewOpen.delete(d.dataset.g)},true);
-const jgClosed=new Set();
+const jgClosed=new Set();let jcOpen=false;
+document.addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details.jclosed'))jcOpen=d.open},true);
 document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details.jarea'))return;if(d.open)jgClosed.delete(d.dataset.p);else jgClosed.add(d.dataset.p)},true);
 function renderJobs(){
   autoCloseInsp();const js=jobs(),cl=closedJobs(),el=$('#jobs');
@@ -1701,9 +1753,9 @@ function renderJobs(){
     const depts=g.map(j=>`<span class="jdp" style="--sc:${jobDept(j)?specColor(deptName(jobDept(j))):'#475569'}">${esc(deptName(jobDept(j)))}</span>`).join('');
     return `<details class="jarea paro" data-p="${esc(key)}" style="--zc:${r.rtype==='REX'?'#F87171':'#4ADE80'}" ${jgClosed.has(key)?'':'open'}><summary>${roTag(r)}<div><b>${esc(r.name)}</b><small>${esc([st&&st.name,p&&p.code+' · '+p.name].filter(Boolean).join(' › '))} · ${esc(jobDates(r))}${r.ot?' · '+esc(r.ot):''}</small><small>${g.length?g.length+(g.length===1?' reparación':' reparaciones')+(nin?' · '+nin+' adentro':''):'Aún sin reparaciones de área'}</small>${depts?`<div class="jmeta">${depts}</div>`:''}</div>${nx?`<span class="pill over">${nx} vencida${nx>1?'s':''}</span>`:''}<span class="chev">▸</span></summary>
       <div class="jgbody">${g.map(j=>jobCard(j,'area')).join('')}
-        <div class="paroadd"><button type="button" class="btn primary" data-act="addToParo" data-id="${esc(r.id)}">＋ Agregar la reparación de mi área de trabajo</button>
+        <div class="paroadd"><button type="button" class="btn primary" data-act="addToParo" data-id="${esc(r.id)}">＋ Agregar reparación de mi área</button>
           <button type="button" class="btn" data-act="editParo" data-id="${esc(r.id)}">Datos</button>${g.length?'':`<button type="button" class="btn danger" data-act="endParo" data-id="${esc(r.id)}">Terminar reparación general</button>`}
-          ${g.length?'':'<p class="muted" style="margin:0">Cada área de trabajo que participe agrega aquí su reparación. Cuando todas se cierren, termina la reparación general.</p>'}</div></div></details>`}).join('');
+          ${g.length?'':'<p class="muted parohint">Cada área de trabajo agrega aquí su reparación. Cuando todas se cierren, termina la reparación general.</p>'}</div></div></details>`}).join('');
   // 2) Las demás: por nombre general escrito (versiones anteriores) o por área si tiene 2 o más
   const rest=js.filter(j=>!inParo(j));
   const gk=j=>j.group?'g:'+specKey(j.group):'p:'+(j.plant||plantOfZone(j.z)||'-');
@@ -1713,10 +1765,10 @@ function renderJobs(){
     const title=isG?g[0].group:(p?p.name:(g[0].pName||'Área')),sub2=isG?pids.map(x=>{const pp=L.plants.get(x);return pp?pp.code+' · '+pp.name:''}).filter(Boolean).join(', '):(st?st.name:'');
     return `<details class="jarea" data-p="${esc(key)}" style="--zc:${pColorOf(p)}" ${jgClosed.has(key)?'':'open'}><summary>${isG?'<span class="tag jgtag">GRUPO</span>':p?pTag(p):''}<div><b>${esc(title)}</b><small>${esc(sub2)}${sub2?' · ':''}${g.length} reparaciones${nin?' · '+nin+' adentro':''}</small></div>${nx?`<span class="pill over">${nx} vencida${nx>1?'s':''}</span>`:''}<span class="chev">▸</span></summary>
       <div class="jgbody">${g.map(j=>jobCard(j,isG&&pids.length>1?'group':'area')).join('')}</div></details>`}).join('');
-  if(cl.length)h+=`<div class="sitehead" style="margin-top:12px">Reparaciones cerradas</div>`+cl.map(j=>`<section class="job closed">
+  if(cl.length)h+=`<details class="jclosed" ${jcOpen?'open':''}><summary><b>Reparaciones cerradas</b><span class="sgn num">${cl.length}</span><span class="chev">▸</span></summary><div class="jcbody">`+cl.map(j=>`<section class="job closed">
       <div><h3>${esc(j.name)}</h3><div class="muted">${jobPlace(j)}</div>${j.ot||j.dept||jobGroupName(j)?`<div class="jmeta">${jobGroupName(j)?`<span class="jot">${esc(jobGroupName(j))}</span>`:''}${j.dept?`<span class="jdp" style="--sc:${specColor(j.dept)}">${esc(j.dept)}</span>`:''}${j.ot?`<span class="jot">${esc(j.ot)}</span>`:''}</div>`:''}<div class="jobdates"><span class="num">${jobDates(j)}</span>${jobPill(j)}<span class="muted">Cerrada el ${fmtD(j.closedAt||Date.now())}</span></div></div>
       <div class="tools"><button type="button" class="btn small" data-act="sendJobLog" data-id="${esc(j.id)}">Enviar bitácora</button>
-        <button type="button" class="btn small danger" data-act="delJob" data-id="${esc(j.id)}" data-confirm>Quitar de la lista</button></div></section>`).join('');
+        <button type="button" class="btn small danger" data-act="delJob" data-id="${esc(j.id)}" data-confirm>Quitar de la lista</button></div></section>`).join('')+'</div></details>';
   el.innerHTML=h;
 }
 let pfType='all',pfSpec='all',pfSite='all',pfQ='',pfOpen='';
